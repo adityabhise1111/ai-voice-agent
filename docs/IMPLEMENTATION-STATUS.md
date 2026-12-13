@@ -45,8 +45,8 @@ Next Task: S0.2 — V-00 Environment Inventory & Dependency Check
 - [ ] S0.16 Phase 0 summary & RISKS §5 status update (`docs/validation/PHASE0-SUMMARY.md`)
 
 ## Phase 1 — Foundation, Contracts, Safety Core, Executor
-- [ ] S1 Scaffold, tooling, config (`pyproject.toml`, `config.py`, `__main__.py`, `tests/unit/test_config.py`)
-- [ ] S2 Contracts, amendments, fakes, **contract freeze** (`contracts/*`, `tests/fakes/*`, `tests/contract/*`, tag `contracts-v1.1.0`)
+- [x] S1 Scaffold, tooling, config (`pyproject.toml`, `config.py`, `__main__.py`, `tests/unit/test_config.py`)
+- [~] S2 Contracts, amendments, fakes, **contract freeze** (`contracts/*`, `tests/fakes/*`, `tests/contract/*`, tag `contracts-v1.1.0`)
 - [ ] S3 Observability & safety core (`redaction`, `audit`, `logging`, `policy`, `approvals`, `pending`, `ledger`, `killswitch`, `jarvis stop`)
 - [ ] S4 Tool registry & action executor (`registry.py`, `executor.py`, `result_format.py`, full ErrorCode & bypass tests)
 
