@@ -80,7 +80,8 @@ class AgentBrowserCliAdapter(BrowserAdapter):
         try:
             ensure_success(payload)
         except JarvisError as exc:
-            if "timeout" in str(exc).lower():
+            err_low = str(exc).lower()
+            if "timeout" in err_low or "timed out" in err_low:
                 after = await self.current_url()
                 req_host = (urlparse(url).hostname or "").removeprefix("www.")
                 cur_host = (urlparse(after).hostname or "").removeprefix("www.")
@@ -184,6 +185,10 @@ class AgentBrowserCliAdapter(BrowserAdapter):
                 return dt
             except JarvisError as exc:
                 last_exc = exc
+                if not commit and "outside the viewport" in str(exc).lower() and ref_str is not None:
+                    with contextlib.suppress(Exception):
+                        await self._runner.exec_json(["scrollintoview", ref_str], token=self._token)
+                    continue
                 if (
                     not commit
                     and attempt == 0
@@ -199,7 +204,20 @@ class AgentBrowserCliAdapter(BrowserAdapter):
         self._require_connected()
         if loc.role is None and loc.name is None and loc.name_regex is None and loc.scope_selector:
             payload, dt = await self._runner.exec_json(["click", loc.scope_selector], token=self._token)
-            ensure_success(payload)
+            try:
+                ensure_success(payload)
+            except JarvisError as exc:
+                if not commit and "outside the viewport" in str(exc).lower():
+                    with contextlib.suppress(Exception):
+                        await self._runner.exec_json(
+                            ["scrollintoview", loc.scope_selector], token=self._token
+                        )
+                    payload, dt = await self._runner.exec_json(
+                        ["click", loc.scope_selector], token=self._token
+                    )
+                    ensure_success(payload)
+                else:
+                    raise
         else:
             dt = await self._act_with_retry(lambda ref: ["click", ref], loc=loc, commit=commit)
         self._audit_cmd("click", {"role": loc.role, "name": loc.name, "commit": commit})
