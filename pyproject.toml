@@ -91,6 +91,7 @@ forbidden_modules = [
     "jarvis.observability",
     "jarvis.safety",
     "jarvis.tools",
+    "jarvis.llm",
 ]
 
 [[tool.importlinter.contracts]]
@@ -101,6 +102,7 @@ forbidden_modules = [
     "jarvis.config",
     "jarvis.safety",
     "jarvis.tools",
+    "jarvis.llm",
 ]
 
 [[tool.importlinter.contracts]]
@@ -109,10 +111,22 @@ type = "forbidden"
 source_modules = ["jarvis.safety"]
 forbidden_modules = [
     "jarvis.tools",
+    "jarvis.llm",
 ]
 
 [[tool.importlinter.contracts]]
 name = "Tools only imports contracts, config, safety, observability"
 type = "forbidden"
 source_modules = ["jarvis.tools"]
-forbidden_modules = []
+forbidden_modules = [
+    "jarvis.llm",
+]
+
+[[tool.importlinter.contracts]]
+name = "LLM only imports contracts, config, observability"
+type = "forbidden"
+source_modules = ["jarvis.llm"]
+forbidden_modules = [
+    "jarvis.safety",
+    "jarvis.tools",
+]

@@ -1,0 +1,15 @@
+{
+  "id": "chatcmpl-nvidia-text",
+  "model": "nvidia/nemotron-3.5-bolt-e4b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "I can help with WhatsApp messages."
+      },
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {"prompt_tokens": 120, "completion_tokens": 10}
+}
