@@ -1,7 +1,7 @@
 # Progress
 
 ## Current state
-Stage: S10 (Integration, Hardening, POC Acceptance) — in progress
+Stage: S10 (Integration, Hardening, POC Acceptance) — awaiting owner live verification
 Last updated: 2026-12-13   Contract version: 1.1.0 (frozen)   Tag(s): contracts-v1.1.0
 
 ## Stage checklist
@@ -17,7 +17,7 @@ Last updated: 2026-12-13   Contract version: 1.1.0 (frozen)   Tag(s): contracts-
 | S7a | done (live mic pending owner) | `ruff`, `mypy` (45 files), `lint-imports` (8 kept), `pytest` (82 passed), `audio` synthetic WAV passed | 2026-12-13 | Out-of-process SAPI + `small.en` STT verified |
 | S8 | done | `ruff`, `mypy` (53 files), `lint-imports` (9 kept), `pytest` (85 passed), `browser_local` passed | 2026-12-13 | Real `agent-browser` on local mock site green |
 | S9 | done (live self-chat pending owner QR) | `ruff`, `mypy` (60 files), `lint-imports` (10 kept), `pytest` (94 passed) | 2026-12-13 | Prepare, commit, verifier, duplicate guard green on fakes |
-| S10 | in progress | — | 2026-12-13 | Started |
+| S10 | gate pending owner live tests | `ruff`, `mypy` (60 files), `lint-imports` (10 kept), `doctor`, `pytest` (95 passed, 92.80% cov) | 2026-12-13 | Ready for owner WhatsApp QR + live voice run |
 
 ## Validation status (mirror of RISKS §5)
 | Decision | V-task | Result | Report |

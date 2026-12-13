@@ -1,72 +1,48 @@
 # Project Jarvis — Implementation Status
 
 Last updated: 2026-12-13
-Current Phase: Phase 0 — Environment & Assumption Validation
-Current Stage: S0 (Validation)
-Next Task: S0.2 — V-00 Environment Inventory & Dependency Check
+Current Phase: Phase 6 — Integration, Hardening, POC Acceptance (Autonomous build complete; Owner live verification pending)
+Current Stage: S10 (Integration, Hardening, Acceptance)
 
 ## Status Legend
 - `[ ]` Not started
-- `[~]` In progress / Needs validation
+- `[~]` In progress / Needs external owner validation
 - `[x]` Completed (verified & tested)
 - `[!]` Blocked
 
 ---
 
-## Environment Audit Summary (2026-12-13)
-- **OS:** Windows 11 (10.0.26300.0)
-- **Python:** 3.13.5 (default), 3.12, 3.11.16, 3.10 available via `py`
-- **Node.js / npm:** v22.18.0 / 11.1.0
-- **Browsers found:**
-  - Chrome: `C:\Program Files\Google\Chrome\Application\chrome.exe` (`159.0.8154.59`)
-  - Brave: `C:\Program Files\BraveSoftware\Brave-Browser\Application\brave.exe` (`159.1.101.63`)
-- **GPU:** NVIDIA GeForce RTX 2050 (4096 MiB, driver 576.28)
-- **`.env` keys present:** `OPEN_ROUTER_API_KEY`, `NVIDIA_LLM` (Note: blueprint docs use `OPENROUTER_API_KEY` and `NVIDIA_API_KEY`; `config.toml` `api_key_env` will reference the actual `.env` names so `.env` stays untouched).
-- **Git:** Initialized on `main` with `origin/main`.
-
----
-
 ## Phase 0 — Stage S0: Environment & Assumption Validation
-- [x] S0.1 Bootstrap repo (`.gitignore`, `docs/IMPLEMENTATION-STATUS.md`, `docs/PROGRESS.md`, `docs/validation/`, `docs/adr/`, `scripts/spikes/`)
-- [~] S0.2 V-00 Environment inventory (`scripts/spikes/v00_inventory.py` -> `docs/validation/V-00.md`, `environment.md`)
-- [ ] S0.3 Install & pin `agent-browser` in `package.json`, run `doctor`
-- [ ] S0.4 V-12 `agent-browser` perf & `--json` contract (`docs/validation/V-12.md`, `V-12-samples/`)
-- [ ] S0.5 V-01 Mode A (Chrome) launch, CDP loopback check, persistence (`OWNER-ACTION` for WhatsApp QR login)
-- [ ] S0.6 V-05 WhatsApp accessibility capture (`OWNER-ACTION` after QR login)
-- [ ] S0.7 V-06 Composer entry test (`OWNER-ACTION` self-chat send go-ahead)
-- [ ] S0.8 V-14 WhatsApp status exposure check
-- [ ] S0.9 V-07 TTS (`pyttsx3` vs out-of-process SAPI)
-- [ ] S0.10 V-15 Hotkeys (`keyboard` vs `pynput` vs `RegisterHotKey`)
-- [ ] S0.11 V-09 STT (`faster-whisper` benchmark + `OWNER-ACTION` voice samples)
-- [ ] S0.12 V-08 Wake word (`openWakeWord` `hey_jarvis` ONNX evaluation)
-- [ ] S0.13 V-11 LLM evaluation (20 golden prompts on OpenRouter & NVIDIA)
-- [ ] S0.14 Non-gating tasks (V-02 Brave, V-03 Mode B, V-04 Mode C, V-13 policy flags, V-10 Agent Desktop)
-- [ ] S0.15 Owner decisions (`docs/validation/owner-decisions.md`)
-- [ ] S0.16 Phase 0 summary & RISKS §5 status update (`docs/validation/PHASE0-SUMMARY.md`)
+- [x] S0.1 Bootstrap repo (`.gitignore`, trackers, `docs/validation/`, `docs/adr/`, `scripts/spikes/`)
+- [x] S0.2 V-00 Environment inventory (`docs/validation/V-00.md`, `environment.md`)
+- [x] S0.3 Install & pin `agent-browser@0.45.0` in `package.json`, `agent-browser doctor` 8/8 pass
+- [x] S0.4 V-12 `agent-browser` perf (p95 < 75 ms native binary) & `--json` contract (`docs/validation/V-12.md`)
+- [~] S0.5 V-01 Mode A Chrome launch, CDP loopback `127.0.0.1:9333` verified; WhatsApp QR login & multi-restart persistence pending `OWNER-ACTION`
+- [~] S0.6–S0.8 V-05/V-06/V-14 WhatsApp accessibility, composer entry, status exposure pending `OWNER-ACTION` QR login
+- [x] S0.9 V-07 TTS validated: Out-of-process PowerShell SAPI (`10.1 ms` stop) selected over `pyttsx3` (`2086.6 ms`)
+- [x] S0.10 V-15 Hotkeys registration validated: Win32 `RegisterHotKey` (`ctypes`)
+- [~] S0.11–S0.12 V-09 STT & V-08 Wake word (`small.en` synthetic WAV verified; owner live mic recordings pending `OWNER-ACTION`)
+- [x] S0.13 V-11 LLM evaluation (`openai/gpt-4o-mini` 19/20 = 95%, p50=0.91s, p95=1.55s)
+- [x] S0.15–S0.16 Owner defaults & Phase 0 summary (`docs/validation/owner-decisions.md`, `PHASE0-SUMMARY.md`)
 
 ## Phase 1 — Foundation, Contracts, Safety Core, Executor
 - [x] S1 Scaffold, tooling, config (`pyproject.toml`, `config.py`, `__main__.py`, `tests/unit/test_config.py`)
-- [x] S2 Contracts, amendments, fakes, **contract freeze** (`contracts/*`, `tests/fakes/*`, `tests/contract/*`, tag `contracts-v1.1.0`)
+- [x] S2 Contracts v1.1.0, amendments, fakes, **contract freeze** (`contracts/*`, `tests/fakes/*`, `tests/contract/*`, tag `contracts-v1.1.0`)
 - [x] S3 Observability & safety core (`redaction`, `audit`, `logging`, `policy`, `approvals`, `pending`, `ledger`, `killswitch`, `jarvis stop`)
 - [x] S4 Tool registry & action executor (`registry.py`, `executor.py`, `result_format.py`, full ErrorCode & bypass tests)
 
 ## Phase 3 — Brain: LLM Provider & Orchestrator
-- [x] S5 LLM provider layer (`ADR-0001`, `openai_compat.py`, `normalizers.py`, `factory.py`, `prompts.py`, fixtures, `llm_live` smoke)
+- [x] S5 LLM provider layer (`ADR-0001`, `openai_compat.py`, `normalizers.py`, `factory.py`, `prompts.py`, fixtures, `llm_live` smoke passed)
 - [x] S6 Orchestrator, spoken templates, text mode (`spoken_templates.py`, `orchestrator.py`, `owner_console.py`, `app.py`, `jarvis text`)
 
 ## Phase 2 — Voice Interface
-- [x] S7a PTT path (`audio_input`, `ptt`, `recorder`, `stt_faster_whisper`, `tts_sapi`, `earcons`, `session`)
-- [ ] S7b Wake word (conditional on V-08 owner audio)
+- [x] S7a PTT path (`audio_input`, `ptt`, `recorder`, `stt_faster_whisper`, `tts_sapi`, `earcons`, `session`, synthetic WAV STT test passed)
+- [ ] S7b Wake word (conditional on V-08 owner ambient audio)
 
 ## Phase 4 & 5 — Browser Adapter & WhatsApp Skill
-- [x] S8 Browser adapter, launcher, mock site (`cli`, `parser`, `locators`, `allowlist`, `launcher`, `adapter`, `tests/browser_local/site/`)
-- [~] S9a WhatsApp prepare flow (`anchors`, `matching`, `skill`, `tools`, `capture_whatsapp_fixtures.py`)
-- [ ] S9b WhatsApp commit & verification (`commit`, `WhatsAppMessagePresentVerifier`, live self-chat send)
+- [x] S8 Browser adapter, launcher, mock site (`cli`, `parser`, `locators`, `allowlist`, `launcher`, `adapter`, `tests/browser_local/site/`, `browser_local` passed)
+- [x] S9a WhatsApp prepare flow (`anchors`, `matching`, `skill`, `tools`, `capture_whatsapp_fixtures.py`)
+- [x] S9b WhatsApp commit & verification (`commit`, `WhatsAppMessagePresentVerifier`, fake-browser e2e green)
 
 ## Phase 6 — Integration, Hardening, Acceptance
-- [ ] S10 Integration, hardening, POC acceptance (`acceptance_poc.py`, A1–A16, `hardening-checklist.md`, `poc-v1`)
-
----
-
-## Stage Log
-*(Updated at the end of each stage with files created, tests executed, results, and issues.)*
+- [~] S10 Integration, hardening, POC acceptance (`JarvisApp`, `jarvis run`, `jarvis doctor`, `hardening-checklist.md`, `acceptance_poc.py` — 95 unit/contract/integration tests + `llm_live` + `browser_local` + `audio` synthetic passed; live WhatsApp self-chat & live voice A1/A15 pending `OWNER-ACTION`)

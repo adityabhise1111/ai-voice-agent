@@ -34,6 +34,11 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _cmd_doctor(config_path: Path) -> int:
+    import asyncio
+
+    from jarvis.adapters.browser import ChromeBrowserLauncher, find_browser_binary
+    from jarvis.app import check_agent_browser_pin
+
     cfg_target = config_path if config_path.exists() else Path("config/config.example.toml")
     try:
         cfg = load_config(cfg_target)
@@ -42,13 +47,24 @@ def _cmd_doctor(config_path: Path) -> int:
         print(f"Config error: {exc}", file=sys.stderr)
         return 1
 
+    pin_ok, pin_ver = check_agent_browser_pin()
+    try:
+        browser_bin = find_browser_binary(cfg.browser.browser_binary)
+    except Exception as exc:
+        browser_bin = f"NOT FOUND ({exc})"
+
+    launcher = ChromeBrowserLauncher(host=cfg.browser.cdp_host, session=cfg.browser.session_name)
+    cdp_alive = asyncio.run(launcher.is_alive(cfg.browser.cdp_port))
+
     print(f"jarvis version : {__version__}")
     print(f"python         : {sys.version.split()[0]}")
     print(f"platform       : {platform.platform()}")
     print(f"config         : {cfg_status}")
     print(f"llm model      : {cfg.llm.model} ({cfg.llm.base_url})")
     print(f"voice mode     : {cfg.voice.input_mode} (stt={cfg.voice.stt_model})")
-    print(f"browser cdp    : {cfg.browser.cdp_host}:{cfg.browser.cdp_port}")
+    print(f"browser bin    : {browser_bin}")
+    print(f"browser cdp    : {cfg.browser.cdp_host}:{cfg.browser.cdp_port} (alive={cdp_alive})")
+    print(f"agent-browser  : {pin_ver} (pin_ok={pin_ok})")
     return 0
 
 
@@ -71,7 +87,7 @@ def _cmd_stop() -> int:
 def main(argv: list[str] | None = None) -> int:
     import asyncio
 
-    from jarvis.app import run_text_mode
+    from jarvis.app import run_text_mode, run_voice_mode
 
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -82,6 +98,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_stop()
     if args.command == "text":
         return asyncio.run(run_text_mode(args.config, console_only=True))
+    if args.command == "run":
+        return asyncio.run(run_voice_mode(args.config, console_only=args.console_only))
 
     print(f"'{args.command}' is not implemented in this stage.")
     return 0
