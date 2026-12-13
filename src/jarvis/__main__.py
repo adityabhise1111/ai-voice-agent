@@ -29,6 +29,9 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("run", help="Start Jarvis in configured voice mode")
     sub.add_parser("text", help="Start Jarvis in interactive console text mode")
     sub.add_parser("ui", help="Start Jarvis in desktop UI mode (voice + text)")
+    web_p = sub.add_parser("web", help="Start Jarvis web UI on localhost port (voice + text)")
+    web_p.add_argument("--host", default="127.0.0.1", help="Bind host (default: 127.0.0.1)")
+    web_p.add_argument("--port", type=int, default=8000, help="Port number (default: 8000)")
     sub.add_parser("stop", help="Signal a running Jarvis instance to stop")
     sub.add_parser("doctor", help="Check environment, versions, and configuration")
     return parser
@@ -90,6 +93,7 @@ def main(argv: list[str] | None = None) -> int:
 
     from jarvis.app import run_text_mode, run_voice_mode
     from jarvis.ui import run_ui_mode
+    from jarvis.web import run_web_mode
 
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -100,6 +104,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_stop()
     if args.command == "ui":
         return run_ui_mode(args.config, console_only=True)
+    if args.command == "web":
+        return run_web_mode(args.config, host=args.host, port=args.port)
     if args.command == "text":
         try:
             return asyncio.run(run_text_mode(args.config, console_only=True))

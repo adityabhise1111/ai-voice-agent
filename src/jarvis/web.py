@@ -1,0 +1,454 @@
+from __future__ import annotations
+
+import asyncio
+import json
+import threading
+from datetime import UTC, datetime
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Any
+
+from jarvis.app import JarvisApp, load_config
+from jarvis.contracts import (
+    CancellationToken,
+    ErrorCode,
+    JarvisError,
+    OwnerChannel,
+    OwnerReply,
+    UserRequest,
+    new_id,
+)
+from jarvis.safety import RuntimeCancellationToken
+
+_HTML_PAGE = """<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Jarvis — AI Voice Assistant</title>
+  <style>
+    :root {
+      --bg: #0b1120; --panel: #111827; --card: #1e293b; --border: #334155;
+      --text: #f1f5f9; --muted: #94a3b8; --accent: #38bdf8; --green: #10b981;
+      --red: #ef4444; --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column;
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 18px; background: var(--panel); border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 18px; }
+    .pill {
+      font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+      background: #1e3a8a; color: #93c5fd;
+    }
+    .controls { display: flex; align-items: center; gap: 12px; font-size: 13px; }
+    .controls label { display: flex; align-items: center; gap: 6px; cursor: pointer; color: var(--muted); }
+    button {
+      border: 0; border-radius: 8px; padding: 8px 14px; font-weight: 600; cursor: pointer;
+      font-size: 14px; color: #fff; transition: opacity .15s;
+    }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-stop { background: #991b1b; }
+    .btn-speak { background: #2563eb; }
+    .btn-speak.listening { background: #dc2626; }
+    .btn-send { background: var(--green); color: #042f2e; }
+    .btn-approve { background: #059669; }
+    .btn-deny { background: #dc2626; }
+    .btn-edit { background: #475569; }
+    main {
+      flex: 1; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 12px;
+      max-width: 900px; width: 100%; margin: 0 auto;
+    }
+    .msg {
+      padding: 12px 14px; border-radius: 12px; line-height: 1.5; white-space: pre-wrap; max-width: 85%;
+    }
+    .msg.You { align-self: flex-end; background: #0c4a6e; border: 1px solid #0284c7; }
+    .msg.Jarvis { align-self: flex-start; background: var(--card); border: 1px solid var(--border); }
+    .msg.System {
+      align-self: center; background: transparent; color: var(--amber); font-size: 13px;
+      border: 1px dashed #475569;
+    }
+    .sender {
+      font-size: 11px; font-weight: 700; text-transform: uppercase; opacity: 0.75; margin-bottom: 4px;
+    }
+    #approvalBar {
+      display: none; align-items: center; gap: 10px; padding: 10px 18px;
+      background: #1e293b; border-top: 1px solid var(--amber);
+    }
+    #approvalBar.show { display: flex; }
+    footer {
+      display: flex; gap: 10px; padding: 12px 18px; background: var(--panel);
+      border-top: 1px solid var(--border);
+    }
+    input[type="text"] {
+      flex: 1; background: #0f172a; color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 10px 12px; font-size: 15px; outline: none;
+    }
+    input[type="text"]:focus { border-color: var(--accent); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>JARVIS</span>
+      <span id="statusPill" class="pill">Ready</span>
+    </div>
+    <div class="controls">
+      <label><input type="checkbox" id="ttsToggle" checked /> Voice Output</label>
+      <button class="btn-stop" id="stopBtn">Stop</button>
+    </div>
+  </header>
+
+  <main id="chat"></main>
+
+  <div id="approvalBar">
+    <span style="color:#fde68a;font-weight:600;font-size:13px;">Approval required:</span>
+    <button class="btn-approve" onclick="sendApproval('yes')">Approve (Yes)</button>
+    <button class="btn-deny" onclick="sendApproval('no')">Deny (No)</button>
+    <button class="btn-edit" onclick="sendApproval('change')">Edit</button>
+  </div>
+
+  <footer>
+    <button class="btn-speak" id="speakBtn">Speak</button>
+    <input type="text" id="textInput" placeholder="Ask Jarvis anything (WhatsApp, browser search, etc.)..." />
+    <button class="btn-send" id="sendBtn">Send</button>
+  </footer>
+
+  <script>
+    const chatEl = document.getElementById("chat");
+    const statusEl = document.getElementById("statusPill");
+    const approvalBar = document.getElementById("approvalBar");
+    const textInput = document.getElementById("textInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const speakBtn = document.getElementById("speakBtn");
+    const stopBtn = document.getElementById("stopBtn");
+    const ttsToggle = document.getElementById("ttsToggle");
+
+    let lastMsgId = 0;
+    let awaitingApproval = false;
+
+    function speakText(text) {
+      if (!ttsToggle.checked || !("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.rate = 1.05;
+      window.speechSynthesis.speak(u);
+    }
+
+    function appendMsg(speaker, text) {
+      const div = document.createElement("div");
+      div.className = "msg " + speaker;
+      const s = document.createElement("div");
+      s.className = "sender";
+      s.textContent = speaker;
+      const b = document.createElement("div");
+      b.textContent = text;
+      div.appendChild(s);
+      div.appendChild(b);
+      chatEl.appendChild(div);
+      chatEl.scrollTop = chatEl.scrollHeight;
+    }
+
+    async function pollState() {
+      try {
+        const res = await fetch("/api/state?since=" + lastMsgId);
+        const data = await res.json();
+        statusEl.textContent = data.status;
+        awaitingApproval = data.awaiting_approval;
+        approvalBar.classList.toggle("show", awaitingApproval);
+        for (const m of data.messages) {
+          lastMsgId = Math.max(lastMsgId, m.id);
+          appendMsg(m.speaker, m.text);
+          if (m.speaker === "Jarvis") speakText(m.text);
+        }
+      } catch (e) {}
+    }
+    setInterval(pollState, 350);
+    pollState();
+
+    async function sendText(text) {
+      const clean = text.trim();
+      if (!clean) return;
+      if (awaitingApproval) {
+        await sendApproval(clean);
+        return;
+      }
+      await fetch("/api/chat", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({text: clean})
+      });
+    }
+
+    async function sendApproval(decision) {
+      await fetch("/api/approve", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({text: decision})
+      });
+    }
+
+    sendBtn.onclick = () => { sendText(textInput.value); textInput.value = ""; };
+    textInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { sendText(textInput.value); textInput.value = ""; }
+    });
+    stopBtn.onclick = async () => {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      await fetch("/api/stop", {method: "POST"});
+    };
+
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRec) {
+      const rec = new SpeechRec();
+      rec.lang = "en-US";
+      rec.interimResults = false;
+      rec.onstart = () => { speakBtn.classList.add("listening"); speakBtn.textContent = "Listening..."; };
+      rec.onend = () => { speakBtn.classList.remove("listening"); speakBtn.textContent = "Speak"; };
+      rec.onresult = (e) => {
+        const transcript = e.results[0][0].transcript;
+        if (transcript) sendText(transcript);
+      };
+      rec.onerror = (e) => { appendMsg("System", "Voice recognition error: " + e.error); };
+      speakBtn.onclick = () => {
+        if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+        rec.start();
+      };
+    } else {
+      speakBtn.disabled = true;
+      speakBtn.title = "Use Chrome or Edge for browser voice input";
+    }
+  </script>
+</body>
+</html>
+"""
+
+
+class _WebOwnerChannel(OwnerChannel):
+    """OwnerChannel bridging JarvisApp prompts/approvals to the web UI state."""
+
+    def __init__(self, server: JarvisWebServer) -> None:
+        self._server = server
+
+    async def say(self, text: str, *, token: CancellationToken) -> None:
+        token.raise_if_cancelled()
+        self._server.add_message("Jarvis", text)
+
+    async def listen_short(self, *, max_seconds: float, token: CancellationToken) -> OwnerReply:
+        token.raise_if_cancelled()
+        return await self._server.await_approval(max_seconds=max_seconds, token=token)
+
+    async def read_line(self, prompt: str, timeout_s: float) -> str | None:
+        self._server.add_message("Jarvis", prompt)
+        try:
+            reply = await self._server.await_approval(
+                max_seconds=timeout_s, token=RuntimeCancellationToken()
+            )
+            return reply.text
+        except JarvisError:
+            return None
+
+
+class JarvisWebServer:
+    """Thread-safe local web UI server for Jarvis."""
+
+    def __init__(self, config_path: Path, *, host: str = "127.0.0.1", port: int = 8000) -> None:
+        self._config_path = config_path
+        self.host = host
+        self.port = port
+        self._lock = threading.Lock()
+        self._messages: list[dict[str, Any]] = []
+        self._next_id = 1
+        self._status = "Starting..."
+        self._awaiting_approval = False
+        self._reply_future: asyncio.Future[OwnerReply] | None = None
+        self._active_token: CancellationToken | None = None
+        self._busy = False
+        self._loop = asyncio.new_event_loop()
+        self._app: JarvisApp | None = None
+
+    def add_message(self, speaker: str, text: str) -> None:
+        with self._lock:
+            self._messages.append({"id": self._next_id, "speaker": speaker, "text": text})
+            self._next_id += 1
+
+    def set_status(self, status: str) -> None:
+        with self._lock:
+            self._status = status
+
+    def get_state(self, since: int) -> dict[str, Any]:
+        with self._lock:
+            msgs = [m for m in self._messages if m["id"] > since]
+            return {
+                "status": self._status,
+                "awaiting_approval": self._awaiting_approval,
+                "messages": msgs,
+            }
+
+    async def await_approval(self, *, max_seconds: float, token: CancellationToken) -> OwnerReply:
+        with self._lock:
+            self._awaiting_approval = True
+            self._status = "Awaiting approval..."
+        fut: asyncio.Future[OwnerReply] = self._loop.create_future()
+        self._reply_future = fut
+        try:
+            return await asyncio.wait_for(fut, timeout=max_seconds)
+        except TimeoutError as exc:
+            raise JarvisError(ErrorCode.TIMEOUT, "Approval timed out") from exc
+        finally:
+            self._reply_future = None
+            with self._lock:
+                self._awaiting_approval = False
+
+    def submit_chat(self, text: str) -> None:
+        if self._busy or self._app is None:
+            self.add_message("System", "Jarvis is still working on the previous request...")
+            return
+        self.add_message("You", text)
+        asyncio.run_coroutine_threadsafe(self._run_chat(text), self._loop)
+
+    def submit_approval(self, text: str) -> None:
+        if self._reply_future is not None and not self._reply_future.done():
+            self.add_message("You", text)
+            reply = OwnerReply(text=text, via="console", transcript=None)
+            self._loop.call_soon_threadsafe(self._reply_future.set_result, reply)
+
+    def stop_active(self) -> None:
+        if self._active_token is not None:
+            self._active_token.cancel("user_stop")
+        if self._reply_future is not None and not self._reply_future.done():
+            self._loop.call_soon_threadsafe(
+                self._reply_future.set_exception,
+                JarvisError(ErrorCode.CANCELLED, "Cancelled by user"),
+            )
+        self.set_status("Stopped")
+
+    async def _run_chat(self, text: str) -> None:
+        assert self._app is not None
+        self._busy = True
+        tok = RuntimeCancellationToken()
+        self._active_token = tok
+        self.set_status("Thinking...")
+        try:
+            req = UserRequest(
+                task_id=new_id(),
+                text=text,
+                source="console",
+                received_at=datetime.now(UTC),
+            )
+            reply = await self._app.handle_request(req, tok)
+            self.add_message("Jarvis", reply)
+        finally:
+            self._active_token = None
+            self._busy = False
+            self.set_status("Ready")
+
+    async def _init_app(self) -> None:
+        cfg_target = (
+            self._config_path
+            if self._config_path.exists()
+            else Path("config/config.example.toml")
+        )
+        cfg = load_config(cfg_target)
+        app = JarvisApp(cfg, console_only=True)
+        app.owner = _WebOwnerChannel(self)
+        app.audit.write("startup", {"mode": "web", "model": cfg.llm.model, "port": self.port})
+        await app.kill_switch.start()
+        self._app = app
+        self.set_status(f"Ready ({cfg.llm.model.split('/')[-1]})")
+        self.add_message("System", "Web UI ready. Type or click Speak in Chrome/Edge.")
+
+    def _start_loop(self) -> None:
+        def _runner() -> None:
+            asyncio.set_event_loop(self._loop)
+            self._loop.create_task(self._init_app())
+            self._loop.run_forever()
+
+        t = threading.Thread(target=_runner, name="jarvis-web-loop", daemon=True)
+        t.start()
+
+    def serve_forever(self) -> int:
+        self._start_loop()
+        server_ref = self
+
+        class _Handler(BaseHTTPRequestHandler):
+            def log_message(self, format: str, *args: Any) -> None:
+                return
+
+            def _send_json(self, code: int, data: dict[str, Any]) -> None:
+                body = json.dumps(data, ensure_ascii=False).encode("utf-8")
+                self.send_response(code)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def _read_json(self) -> dict[str, Any]:
+                length = int(self.headers.get("Content-Length", "0"))
+                raw = self.rfile.read(length) if length > 0 else b"{}"
+                loaded = json.loads(raw.decode("utf-8"))
+                return loaded if isinstance(loaded, dict) else {}
+
+            def do_GET(self) -> None:  # noqa: N802
+                if self.path == "/" or self.path.startswith("/?"):
+                    body = _HTML_PAGE.encode("utf-8")
+                    self.send_response(HTTPStatus.OK)
+                    self.send_header("Content-Type", "text/html; charset=utf-8")
+                    self.send_header("Content-Length", str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body)
+                    return
+                if self.path.startswith("/api/state"):
+                    since = 0
+                    if "since=" in self.path:
+                        try:
+                            since = int(self.path.split("since=", 1)[1].split("&", 1)[0])
+                        except ValueError:
+                            since = 0
+                    self._send_json(HTTPStatus.OK, server_ref.get_state(since))
+                    return
+                self._send_json(HTTPStatus.NOT_FOUND, {"error": "not found"})
+
+            def do_POST(self) -> None:  # noqa: N802
+                if self.path == "/api/chat":
+                    data = self._read_json()
+                    text = str(data.get("text") or "").strip()
+                    if text:
+                        server_ref.submit_chat(text)
+                    self._send_json(HTTPStatus.OK, {"ok": True})
+                    return
+                if self.path == "/api/approve":
+                    data = self._read_json()
+                    text = str(data.get("text") or "").strip()
+                    if text:
+                        server_ref.submit_approval(text)
+                    self._send_json(HTTPStatus.OK, {"ok": True})
+                    return
+                if self.path == "/api/stop":
+                    server_ref.stop_active()
+                    self._send_json(HTTPStatus.OK, {"ok": True})
+                    return
+                self._send_json(HTTPStatus.NOT_FOUND, {"error": "not found"})
+
+        httpd = ThreadingHTTPServer((self.host, self.port), _Handler)
+        print(f"Jarvis web UI running at http://{self.host}:{self.port}", flush=True)
+        try:
+            httpd.serve_forever()
+        except KeyboardInterrupt:
+            pass
+        finally:
+            httpd.server_close()
+            if self._app is not None:
+                asyncio.run_coroutine_threadsafe(self._app.kill_switch.stop(), self._loop)
+            self._loop.call_soon_threadsafe(self._loop.stop)
+        return 0
+
+
+def run_web_mode(config_path: Path, *, host: str = "127.0.0.1", port: int = 8000) -> int:
+    """Start the Jarvis web UI on http://<host>:<port>."""
+    return JarvisWebServer(config_path, host=host, port=port).serve_forever()
