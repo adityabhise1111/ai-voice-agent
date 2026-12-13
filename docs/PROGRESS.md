@@ -16,8 +16,8 @@ Last updated: 2026-12-13   Contract version: 1.1.0 (frozen)   Tag(s): contracts-
 | S6 | done | `ruff`, `mypy` (38 files), `lint-imports` (8 kept), `pytest` (78 passed, 90.76% cov) | 2026-12-13 | `jarvis text` + provider swap green |
 | S7a | done (live mic pending owner) | `ruff`, `mypy` (45 files), `lint-imports` (8 kept), `pytest` (82 passed), `audio` synthetic WAV passed | 2026-12-13 | Out-of-process SAPI + `small.en` STT verified |
 | S8 | done | `ruff`, `mypy` (53 files), `lint-imports` (9 kept), `pytest` (85 passed), `browser_local` passed | 2026-12-13 | Real `agent-browser` on local mock site green |
-| S9 | done (live self-chat pending owner QR) | `ruff`, `mypy` (60 files), `lint-imports` (10 kept), `pytest` (94 passed) | 2026-12-13 | Prepare, commit, verifier, duplicate guard green on fakes |
-| S10 | gate pending owner live tests | `ruff`, `mypy` (60 files), `lint-imports` (10 kept), `doctor`, `pytest` (95 passed, 92.80% cov) | 2026-12-13 | Ready for owner WhatsApp QR + live voice run |
+| S9 | done | `ruff`, `mypy` (61 files), `lint-imports` (10 kept), `pytest` (96 passed), live self-chat `VERIFIED_PRESENT` | 2026-12-13 | Live WhatsApp Web DOM & verifier validated on `@adityabhise1111 (You)` |
+| S10 | done (live voice mic pending owner) | `ruff`, `mypy` (61 files), `lint-imports` (10 kept), `pytest` (96 passed), live WhatsApp self-chat + live `browser_search` ("wwe") passed | 2026-12-13 | General browser control (`browser_search`, `browser_open`, `browser_snapshot`, `browser_click`, `browser_fill`, `browser_press`) added |
 
 ## Validation status (mirror of RISKS §5)
 | Decision | V-task | Result | Report |
@@ -50,4 +50,5 @@ Last updated: 2026-12-13   Contract version: 1.1.0 (frozen)   Tag(s): contracts-
 ## Live test log (self-chat only)
 | Date | Stage | Test | Result | Evidence file |
 |---|---|---|---|---|
-| — | — | — | — | — |
+| 2026-12-13 | S9/S10 | WhatsApp self-chat `prepare` → `APPROVED` → `commit` → `verify` on `@adityabhise1111 (You)` | `VERIFIED_PRESENT` (`pa_67600b829ca6`, `VERIFIED`, `present`) | Live CDP Chrome (`127.0.0.1:9333`, `jarvis`) |
+| 2026-12-13 | S10 | `JarvisApp.handle_text("open browser and search for wwe")` | Passed (`https://www.google.com/search?q=wwe...`) | Live CDP Chrome (`127.0.0.1:9333`, `jarvis`) |

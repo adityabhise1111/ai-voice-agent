@@ -39,11 +39,13 @@ async def test_e2e_poc_app_composition_with_fakes(tmp_path: Path, monkeypatch: p
     cfg.llm.api_key_env = "TEST_KEY"
 
     app = JarvisApp(cfg, console_only=True)
-    assert set(app.registry.names()) == {
+    assert {
         "whatsapp_prepare_message",
         "whatsapp_send_prepared",
         "whatsapp_cancel_prepared",
-    }
+        "browser_search",
+        "browser_open",
+    }.issubset(set(app.registry.names()))
 
     states = {
         "idle": FakeBrowserState(

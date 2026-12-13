@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import re
 from datetime import UTC, datetime
 from typing import Any
 
 from jarvis.contracts import ErrorCode, JarvisError, RefInfo, Snapshot, TabInfo, new_id
+
+_SNAP_LINE_RE = re.compile(r'-\s+\S+\s+"([^"]+)"\s+\[.*?ref=(e\d+)')
 
 
 def map_error_code(error_msg: str, code_field: str | None = None) -> ErrorCode:
@@ -42,16 +45,25 @@ def ensure_success(payload: dict[str, Any]) -> dict[str, Any]:
 
 def parse_snapshot(payload: dict[str, Any], *, scope: str | None = None) -> Snapshot:
     data = ensure_success(payload)
+    snap_text = str(data.get("snapshot") or "")
+    text_names: dict[str, str] = {}
+    for m in _SNAP_LINE_RE.finditer(snap_text):
+        text_names[m.group(2)] = m.group(1)
+
     raw_refs = data.get("refs") or {}
     refs: dict[str, RefInfo] = {}
     if isinstance(raw_refs, dict):
         for ref_key, info in raw_refs.items():
             if not isinstance(info, dict):
                 continue
-            refs[str(ref_key)] = RefInfo(
-                ref=str(ref_key),
+            rk = str(ref_key)
+            name = info.get("name")
+            if not name and rk in text_names:
+                name = text_names[rk]
+            refs[rk] = RefInfo(
+                ref=rk,
                 role=str(info.get("role") or "unknown"),
-                name=info.get("name"),
+                name=name,
                 value=info.get("value"),
                 states=list(info.get("states") or []),
             )
@@ -60,7 +72,7 @@ def parse_snapshot(payload: dict[str, Any], *, scope: str | None = None) -> Snap
         taken_at=datetime.now(UTC),
         url=str(data.get("origin") or data.get("url") or ""),
         scope=scope,
-        text=str(data.get("snapshot") or ""),
+        text=snap_text,
         refs=refs,
         truncated=bool(data.get("truncated", False)),
     )

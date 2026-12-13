@@ -8,8 +8,3 @@ L3_DESTRUCTIVE = "deny"          # POC: denied outright
 tool = "whatsapp_send_prepared"
 decision = "require_approval"
 require_domain = "web.whatsapp.com"
-
-[[rules]]
-tool = "browser_*"
-args.url_host_not_in = ["web.whatsapp.com"]
-decision = "deny"

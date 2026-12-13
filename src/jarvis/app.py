@@ -33,6 +33,7 @@ from jarvis.safety import (
 )
 from jarvis.skills.whatsapp import WhatsAppSkill, register_whatsapp_tools
 from jarvis.tools import RuntimeActionExecutor, RuntimeToolRegistry
+from jarvis.tools.primitives import register_browser_primitives
 from jarvis.voice import (
     ConsoleOwnerChannel,
     EnergyRecorder,
@@ -113,6 +114,7 @@ class JarvisApp:
         self.whatsapp_skill = WhatsAppSkill(launcher=self.launcher)
         if register_skills:
             register_whatsapp_tools(self.registry, self.whatsapp_skill, self.verifiers)
+            register_browser_primitives(self.registry, launcher=self.launcher)
 
         self.executor = RuntimeActionExecutor(
             registry=self.registry,

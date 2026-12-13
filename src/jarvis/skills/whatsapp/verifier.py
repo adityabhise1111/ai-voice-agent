@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import re
 import time
 from typing import Any
 
@@ -22,10 +23,32 @@ def extract_outgoing_messages(snapshot_text: str) -> list[str]:
     """Extract outgoing message lines from a scoped message-list snapshot."""
     lines = [ln.strip() for ln in snapshot_text.splitlines() if ln.strip()]
     out: list[str] = []
+    _time_re = re.compile(r"^\d{1,2}:\d{2}\s*(?:AM|PM)?$", re.IGNORECASE)
+    _skip_prefixes = (
+        "- button",
+        "- textbox",
+        "- heading",
+        "- banner",
+        "- generic",
+        "- image",
+        "- row",
+        "- contentinfo",
+        "- paragraph",
+        "- LineBreak",
+    )
     for ln in lines:
+        if ln.startswith("- StaticText "):
+            m = re.match(r'^-\s+StaticText\s+"(.*)"$', ln)
+            if m:
+                val = m.group(1).strip()
+                if val and not _time_re.match(val):
+                    out.append(val)
+            continue
+        if ln.startswith(_skip_prefixes):
+            continue
         if ln.startswith("- ") or ln.startswith("outgoing:") or "data-outgoing" in ln:
             cleaned = ln.removeprefix("- ").removeprefix("outgoing:").strip()
-            if cleaned:
+            if cleaned and not _time_re.match(cleaned):
                 out.append(cleaned)
     return out
 

@@ -180,7 +180,11 @@ class AgentBrowserCliAdapter(BrowserAdapter):
 
     async def click(self, loc: Locator, *, commit: bool = False) -> ActionResult:
         self._require_connected()
-        dt = await self._act_with_retry(lambda ref: ["click", ref], loc=loc, commit=commit)
+        if loc.role is None and loc.name is None and loc.name_regex is None and loc.scope_selector:
+            payload, dt = await self._runner.exec_json(["click", loc.scope_selector], token=self._token)
+            ensure_success(payload)
+        else:
+            dt = await self._act_with_retry(lambda ref: ["click", ref], loc=loc, commit=commit)
         self._audit_cmd("click", {"role": loc.role, "name": loc.name, "commit": commit})
         url_after = await self.current_url()
         if url_after and not is_url_allowed(url_after, self._allowed_domains):

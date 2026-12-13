@@ -45,4 +45,4 @@ Current Stage: S10 (Integration, Hardening, Acceptance)
 - [x] S9b WhatsApp commit & verification (`commit`, `WhatsAppMessagePresentVerifier`, fake-browser e2e green)
 
 ## Phase 6 — Integration, Hardening, Acceptance
-- [~] S10 Integration, hardening, POC acceptance (`JarvisApp`, `jarvis run`, `jarvis doctor`, `hardening-checklist.md`, `acceptance_poc.py` — 95 unit/contract/integration tests + `llm_live` + `browser_local` + `audio` synthetic passed; live WhatsApp self-chat & live voice A1/A15 pending `OWNER-ACTION`)
+- [x] S10 Integration, hardening, POC acceptance (`JarvisApp`, `jarvis run`, `jarvis doctor`, `hardening-checklist.md`, `acceptance_poc.py` — 96 unit/contract/integration tests passed; live WhatsApp self-chat `prepare` → `APPROVED` → `commit` → `verify` (`VERIFIED_PRESENT`) on `@adityabhise1111 (You)` and live `browser_search` (`"open browser and search for wwe"`) verified in Chrome; live mic/voice A1/A15 still pending owner interactive test)

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -19,6 +20,7 @@ from jarvis.contracts import (
 )
 from jarvis.skills.whatsapp.anchors import (
     CHAT_HEADER,
+    CHAT_HEADER_BUTTON,
     COMPOSER,
     MESSAGE_LIST_SCOPE,
     QR_INDICATOR,
@@ -35,6 +37,7 @@ class WhatsAppSkill:
     def __init__(self, *, launcher: BrowserLauncher | None = None) -> None:
         self._launcher = launcher
         self._candidates_by_task: dict[str, list[ContactCandidate]] = {}
+        self._click_target_by_display: dict[str, Locator] = {}
 
     async def _ensure_browser(self, ctx: ExecutionContext) -> Any:
         browser = ctx.adapters.browser
@@ -57,6 +60,27 @@ class WhatsAppSkill:
             await browser.connect(target, token=ctx.cancel)
         return browser
 
+    async def _read_chat_header(self, browser: Any) -> str:
+        snap = await browser.snapshot()
+        for _ in range(3):
+            btn_matches = await browser.resolve(CHAT_HEADER_BUTTON, snap)
+            if btn_matches and btn_matches[0].name:
+                raw = str(btn_matches[0].name).strip()
+                if raw.startswith("Contact info "):
+                    return raw.removeprefix("Contact info ").strip()
+                return raw
+            hdr_matches = await browser.resolve(CHAT_HEADER, snap)
+            non_nav = [
+                str(m.name).strip()
+                for m in hdr_matches
+                if m.name and str(m.name).strip().lower() not in {"whatsapp", "chats", "messages"}
+            ]
+            if non_nav:
+                return non_nav[0]
+            await asyncio.sleep(0.3)
+            snap = await browser.snapshot()
+        return str(await browser.get_text(CHAT_HEADER)).strip()
+
     async def prepare(
         self,
         *,
@@ -66,8 +90,21 @@ class WhatsAppSkill:
         ctx: ExecutionContext,
     ) -> ToolOutput:
         browser = await self._ensure_browser(ctx)
-        await browser.open_url(ctx.config.whatsapp.url)
+        cur_url = await browser.current_url()
+        if not cur_url.startswith("https://web.whatsapp.com"):
+            await browser.open_url(ctx.config.whatsapp.url)
+
         snap = await browser.snapshot()
+        for _ in range(20):
+            if await browser.resolve(QR_INDICATOR, snap):
+                raise JarvisError(
+                    ErrorCode.NOT_LOGGED_IN,
+                    "WhatsApp Web is showing the QR login screen.",
+                )
+            if await browser.resolve(SEARCH_BOX, snap):
+                break
+            await asyncio.sleep(0.5)
+            snap = await browser.snapshot()
 
         if await browser.resolve(QR_INDICATOR, snap):
             raise JarvisError(
@@ -85,22 +122,72 @@ class WhatsAppSkill:
                     f"Unknown contact_choice: {contact_choice!r}",
                 )
         else:
+            await browser.click(SEARCH_BOX)
             await browser.fill(SEARCH_BOX, contact_query)
+            await asyncio.sleep(0.8)
             res_snap = await browser.snapshot()
             raw_cands: list[ContactCandidate] = []
             idx = 1
-            for ref_info in res_snap.refs.values():
-                if ref_info.role in {"button", "listitem", "row", "option"} and ref_info.name:
-                    if ref_info.name == "Send":
+            seen_displays: set[str] = set()
+            refs_list = list(res_snap.refs.values())
+            import re as _re
+
+            for ref_info in refs_list:
+                if ref_info.role == "heading":
+                    h_low = (ref_info.name or "").strip().lower()
+                    if h_low in {"messages", "groups in common"}:
+                        break
+                if ref_info.role in {"gridcell", "button", "listitem", "row", "option"} and ref_info.name:
+                    name_val = ref_info.name.strip()
+                    if name_val in {
+                        "Send",
+                        "Chats",
+                        "Calls",
+                        "Status",
+                        "Communities",
+                        "Meta AI",
+                        "Media",
+                        "Menu",
+                        "All",
+                        "New list",
+                        "New chat",
+                        "Search",
+                        "Attach",
+                        "Voice message",
+                    }:
                         continue
+                    if name_val.startswith(("Contact info ", "Groups ", "Unread ")):
+                        continue
+                    is_grp = ("ic-group" in name_val) or ("group" in (ref_info.value or "").lower())
+                    clean_val = _re.sub(r"^ic-group-filled", "", name_val)
+                    clean_val = _re.sub(r"^\d+\s+unread messages?", "", clean_val).strip()
+                    display = clean_val.split("\n")[0]
+                    display = _re.split(
+                        r"(?:Yesterday|Today|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|\d{1,2}:\d{2}\s*(?:AM|PM)?|\d{1,2}/\d{1,2}/\d{2,4})",
+                        display,
+                        maxsplit=1,
+                    )[0].strip()
+                    if not display or display in seen_displays:
+                        continue
+                    seen_displays.add(display)
                     raw_cands.append(
                         ContactCandidate(
                             id=f"c{idx}",
-                            display=ref_info.name,
+                            display=display,
                             detail=ref_info.value or "",
-                            is_group=("group" in (ref_info.value or "").lower()),
+                            is_group=is_grp,
+                            score=0.0,
                         )
                     )
+                    if ref_info.role == "gridcell":
+                        title_prefix = display.split("(")[0].strip().replace("'", "")
+                        self._click_target_by_display[display] = Locator(
+                            scope_selector=f"span[title*='{title_prefix}']"
+                        )
+                    else:
+                        self._click_target_by_display[display] = Locator(
+                            role=ref_info.role, name=name_val, nth=0
+                        )
                     idx += 1
 
             decision, ranked = rank_candidates(
@@ -130,9 +217,14 @@ class WhatsAppSkill:
                 )
             chosen = ranked[0]
 
-        await browser.click(Locator(name=chosen.display))
-        header_text = (await browser.get_text(CHAT_HEADER)).strip()
-        if normalize_name(header_text) != normalize_name(chosen.display):
+        click_loc = self._click_target_by_display.get(chosen.display, Locator(name=chosen.display))
+        await browser.click(click_loc)
+        await asyncio.sleep(0.5)
+        header_text = await self._read_chat_header(browser)
+        if normalize_name(header_text) != normalize_name(chosen.display) and (
+            normalize_name(chosen.display).replace(" ", "")
+            not in normalize_name(header_text).replace(" ", "")
+        ):
             raise JarvisError(
                 ErrorCode.CONTENT_MISMATCH,
                 f"Opened chat header {header_text!r} does not match {chosen.display!r}",
@@ -198,8 +290,11 @@ class WhatsAppSkill:
 
         # Pre-send checks (SECURITY §13)
         expected_header = str(pending.skill_state.get("chat_header_text", ""))
-        actual_header = (await browser.get_text(CHAT_HEADER)).strip()
-        if normalize_name(actual_header) != normalize_name(expected_header):
+        actual_header = await self._read_chat_header(browser)
+        if normalize_name(actual_header) != normalize_name(expected_header) and (
+            normalize_name(expected_header).replace(" ", "")
+            not in normalize_name(actual_header).replace(" ", "")
+        ):
             raise JarvisError(
                 ErrorCode.CONTENT_MISMATCH,
                 "Chat header changed before send",

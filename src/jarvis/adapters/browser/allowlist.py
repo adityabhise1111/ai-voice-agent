@@ -22,6 +22,8 @@ def is_url_allowed(url: str, allowed_domains: list[str]) -> bool:
         entry_l = entry.strip().lower()
         if not entry_l:
             continue
+        if entry_l == "*":
+            return True
         if ":" in entry_l:
             eh, ep = entry_l.rsplit(":", 1)
             if host == eh and port is not None and str(port) == ep:

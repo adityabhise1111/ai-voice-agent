@@ -24,7 +24,7 @@ def test_example_config_loads() -> None:
     assert example.exists()
     cfg = load_config(config_path=example, env_path=None)
     assert cfg.llm.model == "openai/gpt-4o-mini"
-    assert cfg.browser.allowed_domains == ["web.whatsapp.com"]
+    assert cfg.browser.allowed_domains == ["*"]
 
 
 @pytest.mark.unit

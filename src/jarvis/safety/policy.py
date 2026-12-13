@@ -129,13 +129,14 @@ class RuntimePolicyEngine(PolicyEngine):
 
     def evaluate(self, spec: ToolSpec, args: dict[str, Any], ctx: TaskContext) -> PolicyResult:
         # Domain allowlist check on tool's declared domains
-        for dom in spec.domains:
-            if dom.lower() not in self._allowed_domains:
-                return PolicyResult(
-                    decision=PolicyDecision.DENY,
-                    reason=f"Tool domain {dom!r} is not in allowed_domains",
-                    rule_id="domain_allowlist",
-                )
+        if "*" not in self._allowed_domains:
+            for dom in spec.domains:
+                if dom.lower() not in self._allowed_domains:
+                    return PolicyResult(
+                        decision=PolicyDecision.DENY,
+                        reason=f"Tool domain {dom!r} is not in allowed_domains",
+                        rule_id="domain_allowlist",
+                    )
 
         default_dec = self._defaults[spec.risk]
         best_dec = default_dec

@@ -48,7 +48,7 @@ cdp_host = "127.0.0.1"
 agent_browser_bin = "agent-browser"
 session_name = "jarvis"
 command_timeout_seconds = 20
-allowed_domains = ["web.whatsapp.com"]
+allowed_domains = ["*"]
 allow_attach_daily_browser = false   # CR-07
 stop_browser_on_idle_minutes = 0     # CR-07
 

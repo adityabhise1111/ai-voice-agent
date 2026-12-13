@@ -55,6 +55,16 @@ def test_example_policy_loads_and_evaluates() -> None:
     res_l3 = engine.evaluate(_spec("danger", RiskLevel.L3_DESTRUCTIVE), {}, _ctx())
     assert res_l3.decision == PolicyDecision.DENY
 
+
+@pytest.mark.unit
+def test_policy_url_host_not_in_rule(tmp_path: Path) -> None:
+    p = tmp_path / "p_host.toml"
+    p.write_text(
+        '[defaults]\nL1_INTERACT = "allow"\n'
+        '[[rules]]\ntool = "browser_*"\nargs.url_host_not_in = ["web.whatsapp.com"]\ndecision = "deny"\n',
+        encoding="utf-8",
+    )
+    engine = RuntimePolicyEngine.from_file(p)
     res_bad_url = engine.evaluate(
         _spec("browser_open", RiskLevel.L1_INTERACT), {"url": "https://evil.com/"}, _ctx()
     )
