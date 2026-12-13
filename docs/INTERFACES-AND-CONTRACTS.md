@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Contract version | `1.0.0` (semantic versioning; see §15) |
+| Contract version | `1.1.0` (semantic versioning; see §15) |
 | Authority | **Highest** among all documents for data shapes, names, and module boundaries |
 | Notation | Python `Protocol`/pydantic **signatures as contract text**. Bodies are elided (`...`). This is a specification, not an implementation. |
 
@@ -813,3 +813,11 @@ Redaction rules: `Authorization` headers, API keys, cookies, tokens never record
 | Version | Date | Change |
 |---|---|---|
 | 1.0.0 | 2026-12-13 | Initial blueprint contracts |
+| 1.1.0 | 2026-12-13 | A-01: Added `Adapters` model (`tools.py`). |
+| 1.1.0 | 2026-12-13 | A-02: Added `LedgerBegin`, `PendingActionStore` Protocol, and `ExecutionContext.pending` (`safety.py`, `tools.py`). |
+| 1.1.0 | 2026-12-13 | A-03: Added `"EDIT_REQUESTED"` to `ApprovalDecision.status` (CR-03). |
+| 1.1.0 | 2026-12-13 | A-04: Documented `JarvisError.details["commit_possible"]` convention (`common.py`, CR-06). |
+| 1.1.0 | 2026-12-13 | A-05: Added CR-07 optional config keys (`max_sends_per_hour`, `allow_attach_daily_browser`, `redact_transcripts`, `debug_save_audio`, `stop_browser_on_idle_minutes`, `max_prompt_tokens`). |
+| 1.1.0 | 2026-12-13 | A-07: Added `KillSwitch` Protocol (`safety.py`). |
+| 1.1.0 | 2026-12-13 | CR-05: Added `canonical_content`, `compute_content_sha256`, `normalize_for_compare` (`safety.py`). |
+| 1.1.0 | 2026-12-13 | CR-13 / CR-16: Added `new_id()` (`common.py`) and `INVALID_JSON_ARG` (`llm.py`). |
