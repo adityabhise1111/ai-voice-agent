@@ -92,6 +92,7 @@ class JarvisApp:
         )
         self.approvals = RuntimeApprovalManager(
             max_reprompts=config.safety.approval_max_reprompts,
+            listen_seconds=config.safety.approval_timeout_seconds if console_only else 6.0,
         )
         self.kill_switch = RuntimeKillSwitch(
             kill_hotkey=config.voice.kill_hotkey,
