@@ -75,6 +75,7 @@ from jarvis.contracts.voice import (
     WakeWordDetector,
 )
 
+Adapters.model_rebuild()
 TaskResult.model_rebuild()
 VerificationResult.model_rebuild()
 ToolResult.model_rebuild()
