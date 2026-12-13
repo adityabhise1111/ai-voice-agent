@@ -44,7 +44,7 @@ from jarvis.contracts.safety import (
     compute_content_sha256,
     normalize_for_compare,
 )
-from jarvis.contracts.tasks import TaskContext, TaskResult, UserRequest
+from jarvis.contracts.tasks import Orchestrator, TaskContext, TaskResult, UserRequest
 from jarvis.contracts.tools import (
     ActionExecutor,
     Adapters,
@@ -117,6 +117,7 @@ __all__ = [
     "LedgerState",
     "Locator",
     "Message",
+    "Orchestrator",
     "Outcome",
     "OwnerChannel",
     "OwnerReply",

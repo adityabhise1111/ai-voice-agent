@@ -1,7 +1,7 @@
 # Progress
 
 ## Current state
-Stage: S6 (Orchestrator, Spoken Templates, Text Mode) — in progress
+Stage: S7a (Voice Interface — PTT Path) — in progress
 Last updated: 2026-12-13   Contract version: 1.1.0 (frozen)   Tag(s): contracts-v1.1.0
 
 ## Stage checklist
@@ -13,7 +13,8 @@ Last updated: 2026-12-13   Contract version: 1.1.0 (frozen)   Tag(s): contracts-
 | S3 | done | `ruff`, `mypy` (23 files), `lint-imports` (3 kept), `pytest` (57 passed, 92.48% cov) | 2026-12-13 | Win32 `RegisterHotKey` + `state/STOP` verified |
 | S4 | done | `ruff`, `mypy` (27 files), `lint-imports` (4 kept), `pytest` (62 passed, 92.35% cov) | 2026-12-13 | Full pipeline + bypass tests green |
 | S5 | done | `ruff`, `mypy` (32 files), `lint-imports` (5 kept), `pytest` (69 passed), `llm_live` smoke passed | 2026-12-13 | ADR-0001 committed |
-| S6 | in progress | — | 2026-12-13 | Started |
+| S6 | done | `ruff`, `mypy` (38 files), `lint-imports` (8 kept), `pytest` (78 passed, 90.76% cov) | 2026-12-13 | `jarvis text` + provider swap green |
+| S7a | in progress | — | 2026-12-13 | Started |
 
 ## Validation status (mirror of RISKS §5)
 | Decision | V-task | Result | Report |

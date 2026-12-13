@@ -92,9 +92,7 @@ class RuntimePolicyEngine(PolicyEngine):
             self._rules.append((f"rule_{idx + 1}", rule, dec))
 
     @classmethod
-    def from_file(
-        cls, path: Path | str, *, allowed_domains: list[str] | None = None
-    ) -> RuntimePolicyEngine:
+    def from_file(cls, path: Path | str, *, allowed_domains: list[str] | None = None) -> RuntimePolicyEngine:
         p = Path(path)
         with p.open("rb") as f:
             raw = tomllib.load(f)

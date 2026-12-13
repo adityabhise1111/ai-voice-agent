@@ -34,12 +34,14 @@ from jarvis.contracts import (
 from jarvis.observability import AuditWriter
 from jarvis.safety import build_approval_request, compute_idempotency_key
 
-_BLOCKING_LEDGER_STATES = frozenset({
-    LedgerState.EXECUTING,
-    LedgerState.COMMITTED_UNVERIFIED,
-    LedgerState.VERIFIED,
-    LedgerState.INCONCLUSIVE,
-})
+_BLOCKING_LEDGER_STATES = frozenset(
+    {
+        LedgerState.EXECUTING,
+        LedgerState.COMMITTED_UNVERIFIED,
+        LedgerState.VERIFIED,
+        LedgerState.INCONCLUSIVE,
+    }
+)
 
 
 class RuntimeActionExecutor(ActionExecutor):
@@ -62,9 +64,7 @@ class RuntimeActionExecutor(ActionExecutor):
         self._audit = audit
         self._now = now_fn or (lambda: datetime.now(UTC))
 
-    def _audit_event(
-        self, kind: Any, data: dict[str, Any], *, task_id: str
-    ) -> None:
+    def _audit_event(self, kind: Any, data: dict[str, Any], *, task_id: str) -> None:
         if self._audit is not None:
             self._audit.write(kind, data, task_id=task_id)
 
@@ -116,9 +116,7 @@ class RuntimeActionExecutor(ActionExecutor):
         try:
             spec, handler = self._registry.get(call.name)
         except JarvisError as exc:
-            return self._fail(
-                call, started_at, t0, code=exc.code, message=exc.message, retryable=False
-            )
+            return self._fail(call, started_at, t0, code=exc.code, message=exc.message, retryable=False)
 
         self._audit_event("tool_call", {"tool": spec.name, "args": call.arguments}, task_id=ctx.task_id)
 
@@ -301,8 +299,10 @@ class RuntimeActionExecutor(ActionExecutor):
         # 7. Idempotency & 8. Rate limit
         ledger_key: str | None = None
         if not spec.idempotent or spec.requires_pending_action or spec.side_effect == SideEffect.EXTERNAL:
-            recipient_id = pending.recipient_id if pending is not None else str(
-                call.arguments.get("recipient", spec.name)
+            recipient_id = (
+                pending.recipient_id
+                if pending is not None
+                else str(call.arguments.get("recipient", spec.name))
             )
             content_sha = (
                 pending.content_sha256
@@ -333,12 +333,8 @@ class RuntimeActionExecutor(ActionExecutor):
             # 8. Rate limit for EXTERNAL tools
             if spec.side_effect == SideEffect.EXTERNAL:
                 hourly = ectx.ledger.recent(3600)
-                active_keys = {
-                    r.idempotency_key: r for r in hourly if r.tool_name == spec.name
-                }
-                send_count = sum(
-                    1 for r in active_keys.values() if r.state in _BLOCKING_LEDGER_STATES
-                )
+                active_keys = {r.idempotency_key: r for r in hourly if r.tool_name == spec.name}
+                send_count = sum(1 for r in active_keys.values() if r.state in _BLOCKING_LEDGER_STATES)
                 if send_count >= ectx.config.safety.max_sends_per_hour:
                     return self._fail(
                         call,
@@ -405,9 +401,7 @@ class RuntimeActionExecutor(ActionExecutor):
         except Exception as exc:
             if ledger_key is not None:
                 ectx.ledger.transition(ledger_key, LedgerState.FAILED, note=type(exc).__name__)
-            return self._fail(
-                call, started_at, t0, code=ErrorCode.INTERNAL, message=f"Internal error: {exc}"
-            )
+            return self._fail(call, started_at, t0, code=ErrorCode.INTERNAL, message=f"Internal error: {exc}")
 
         # 10. Ledger COMMITTED_UNVERIFIED if committed
         if output is not None and output.committed and ledger_key is not None:

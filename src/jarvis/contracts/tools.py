@@ -99,9 +99,7 @@ class ToolResult(BaseModel):
             "data": self.output.data if self.output else {},
             "evidence": evidence_list[:5],
             "error": (
-                {"code": self.error.code.value, "message": self.error.message[:200]}
-                if self.error
-                else None
+                {"code": self.error.code.value, "message": self.error.message[:200]} if self.error else None
             ),
         }
         rendered = json.dumps(payload, ensure_ascii=False)

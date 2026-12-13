@@ -27,9 +27,7 @@ class RuntimeToolRegistry(ToolRegistry):
             spec.parameters.get("type") == "object"
             and spec.parameters.get("additionalProperties") is not False
         ):
-            raise ValueError(
-                f"Tool {spec.name!r} object schema must set additionalProperties=false"
-            )
+            raise ValueError(f"Tool {spec.name!r} object schema must set additionalProperties=false")
 
         self._tools[spec.name] = (spec, handler)
 
