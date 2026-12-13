@@ -127,6 +127,17 @@ class JarvisApp:
         self.fallback_providers = [
             create_llm_provider(config, model_override=m, transport=transport, audit=self.audit)
             for m in config.llm.fallback_models
+        ] + [
+            create_llm_provider(
+                config,
+                provider_override=fb.provider,
+                base_url_override=fb.base_url,
+                api_key_env_override=fb.api_key_env,
+                model_override=fb.model,
+                transport=transport,
+                audit=self.audit,
+            )
+            for fb in config.llm.fallback_providers
         ]
         self.owner: Any = ConsoleOwnerChannel()
         self._active_token: CancellationToken | None = None

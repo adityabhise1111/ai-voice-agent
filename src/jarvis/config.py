@@ -41,6 +41,15 @@ class VoiceConfig(BaseModel):
     debug_save_audio: bool = False
 
 
+class LLMFallbackConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    provider: str = "openai_compat"
+    base_url: str
+    api_key_env: str
+    model: str
+
+
 class LLMConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -49,6 +58,7 @@ class LLMConfig(BaseModel):
     api_key_env: str = "OPEN_ROUTER_API_KEY"
     model: str = "openai/gpt-4o-mini"
     fallback_models: list[str] = Field(default_factory=list)
+    fallback_providers: list[LLMFallbackConfig] = Field(default_factory=list)
     temperature: float = Field(default=0.2, ge=0.0, le=2.0)
     max_steps: int = Field(default=12, ge=1, le=50)
     max_wall_seconds: float = Field(default=120.0, gt=0.0)

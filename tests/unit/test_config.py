@@ -23,7 +23,11 @@ def test_example_config_loads() -> None:
     example = Path("config/config.example.toml")
     assert example.exists()
     cfg = load_config(config_path=example, env_path=None)
-    assert cfg.llm.model == "openai/gpt-4o-mini"
+    assert cfg.llm.base_url == "https://integrate.api.nvidia.com/v1"
+    assert cfg.llm.api_key_env == "NVIDIA_LLM"
+    assert cfg.llm.model == "nvidia/nemotron-3.5-lightning-30b-a3b"
+    assert len(cfg.llm.fallback_providers) == 1
+    assert cfg.llm.fallback_providers[0].model == "openrouter/free"
     assert cfg.browser.allowed_domains == ["*"]
 
 
