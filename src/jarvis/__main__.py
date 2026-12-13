@@ -97,9 +97,17 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "stop":
         return _cmd_stop()
     if args.command == "text":
-        return asyncio.run(run_text_mode(args.config, console_only=True))
+        try:
+            return asyncio.run(run_text_mode(args.config, console_only=True))
+        except KeyboardInterrupt:
+            print("\nStopped.")
+            return 0
     if args.command == "run":
-        return asyncio.run(run_voice_mode(args.config, console_only=args.console_only))
+        try:
+            return asyncio.run(run_voice_mode(args.config, console_only=args.console_only))
+        except KeyboardInterrupt:
+            print("\nStopped.")
+            return 0
 
     print(f"'{args.command}' is not implemented in this stage.")
     return 0

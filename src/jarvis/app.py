@@ -209,7 +209,7 @@ async def run_text_mode(config_path: Path, *, console_only: bool = True) -> int:
                 break
             reply = await app.handle_text(text)
             print(f"Jarvis: {reply}", flush=True)
-    except (EOFError, KeyboardInterrupt):
+    except (EOFError, KeyboardInterrupt, asyncio.CancelledError):
         pass
     finally:
         await app.kill_switch.stop()
