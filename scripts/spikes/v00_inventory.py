@@ -39,13 +39,17 @@ def main() -> None:
     browsers = {}
     candidates = {
         "chrome": [
-            Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "Google/Chrome/Application/chrome.exe",
-            Path(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)")) / "Google/Chrome/Application/chrome.exe",
+            Path(os.environ.get("ProgramFiles", r"C:\Program Files"))
+            / "Google/Chrome/Application/chrome.exe",
+            Path(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)"))
+            / "Google/Chrome/Application/chrome.exe",
             Path(os.environ.get("LOCALAPPDATA", "")) / "Google/Chrome/Application/chrome.exe",
         ],
         "brave": [
-            Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "BraveSoftware/Brave-Browser/Application/brave.exe",
-            Path(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)")) / "BraveSoftware/Brave-Browser/Application/brave.exe",
+            Path(os.environ.get("ProgramFiles", r"C:\Program Files"))
+            / "BraveSoftware/Brave-Browser/Application/brave.exe",
+            Path(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)"))
+            / "BraveSoftware/Brave-Browser/Application/brave.exe",
             Path(os.environ.get("LOCALAPPDATA", "")) / "BraveSoftware/Brave-Browser/Application/brave.exe",
         ],
     }
@@ -53,23 +57,27 @@ def main() -> None:
         found = None
         for p in paths:
             if p.exists():
-                ver = run_cmd([
-                    "powershell",
-                    "-NoProfile",
-                    "-Command",
-                    f"(Get-Item '{p}').VersionInfo.ProductVersion",
-                ])
+                ver = run_cmd(
+                    [
+                        "powershell",
+                        "-NoProfile",
+                        "-Command",
+                        f"(Get-Item '{p}').VersionInfo.ProductVersion",
+                    ]
+                )
                 found = {"path": str(p), "version": ver}
                 break
         browsers[name] = found
     info["browsers"] = browsers
 
     if shutil.which("nvidia-smi"):
-        info["gpu"] = run_cmd([
-            "nvidia-smi",
-            "--query-gpu=name,driver_version,memory.total",
-            "--format=csv,noheader",
-        ])
+        info["gpu"] = run_cmd(
+            [
+                "nvidia-smi",
+                "--query-gpu=name,driver_version,memory.total",
+                "--format=csv,noheader",
+            ]
+        )
     else:
         info["gpu"] = None
 

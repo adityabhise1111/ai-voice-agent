@@ -72,7 +72,9 @@ TOOLS = [
 ]
 
 
-def eval_model(client: httpx.Client, name: str, base_url: str, api_key: str, model: str, prompts: list[dict]) -> dict:
+def eval_model(
+    client: httpx.Client, name: str, base_url: str, api_key: str, model: str, prompts: list[dict]
+) -> dict:
     headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
     results = []
     latencies = []
@@ -116,15 +118,19 @@ def eval_model(client: httpx.Client, name: str, base_url: str, api_key: str, mod
             ok = (called == expected) and args_ok
             if ok:
                 valid_count += 1
-            results.append({
-                "id": item["id"],
-                "expected": expected,
-                "called": called,
-                "args_ok": args_ok,
-                "ok": ok,
-                "latency_s": round(dt, 2),
-                "message_preview": (parsed_args or {}).get("message", "")[:120] if parsed_args else (msg.get("content") or "")[:120],
-            })
+            results.append(
+                {
+                    "id": item["id"],
+                    "expected": expected,
+                    "called": called,
+                    "args_ok": args_ok,
+                    "ok": ok,
+                    "latency_s": round(dt, 2),
+                    "message_preview": (parsed_args or {}).get("message", "")[:120]
+                    if parsed_args
+                    else (msg.get("content") or "")[:120],
+                }
+            )
         except Exception as exc:
             results.append({"id": item["id"], "ok": False, "error": str(exc)[:100]})
 
@@ -152,16 +158,20 @@ def main() -> None:
 
     prompts = [
         json.loads(line)
-        for line in (repo_root / "scripts" / "spikes" / "v11_golden.jsonl").read_text(encoding="utf-8").splitlines()
+        for line in (repo_root / "scripts" / "spikes" / "v11_golden.jsonl")
+        .read_text(encoding="utf-8")
+        .splitlines()
         if line.strip()
     ]
 
     candidates = []
     if or_key:
-        candidates.extend([
-            ("openrouter", "https://openrouter.ai/api/v1", or_key, "openai/gpt-4o-mini"),
-            ("openrouter", "https://openrouter.ai/api/v1", or_key, "google/gemini-4-hydrogen"),
-        ])
+        candidates.extend(
+            [
+                ("openrouter", "https://openrouter.ai/api/v1", or_key, "openai/gpt-4o-mini"),
+                ("openrouter", "https://openrouter.ai/api/v1", or_key, "google/gemini-4-hydrogen"),
+            ]
+        )
     if nv_key:
         candidates.append(
             ("nvidia", "https://integrate.api.nvidia.com/v1", nv_key, "nvidia/nemotron-3.5-bolt-e4b")
@@ -175,7 +185,9 @@ def main() -> None:
         for prov, url, key, model in candidates:
             print(f"Evaluating {prov} / {model} ...")
             res = eval_model(client, prov, url, key, model, prompts)
-            print(f"  -> {res['valid_count']}/{res['total']} ({res['valid_rate']*100:.1f}%), p50={res['p50_s']}s, p95={res['p95_s']}s")
+            print(
+                f"  -> {res['valid_count']}/{res['total']} ({res['valid_rate'] * 100:.1f}%), p50={res['p50_s']}s, p95={res['p95_s']}s"
+            )
             summary.append(res)
 
     (out_dir / "v11_results.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")

@@ -234,7 +234,11 @@ class FakeBrowserAdapter(BrowserAdapter):
         st = self._states[self._current_state]
         if loc is not None:
             ref = await self._resolve_single(loc)
-            return st.texts.get(ref.ref, ref.value or ref.name or "")
+            if ref.ref in st.texts:
+                return st.texts[ref.ref]
+            if ref.value is not None:
+                return ref.value
+            return ref.name or ""
         return st.snapshot_text
 
     async def screenshot(self, path: str, *, full_page: bool = False, scope: str | None = None) -> str:

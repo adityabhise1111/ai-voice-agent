@@ -17,8 +17,7 @@ def find_browser_binary(configured: str = "") -> str:
         raise JarvisError(ErrorCode.ADAPTER_UNAVAILABLE, f"Configured browser not found: {configured}")
 
     candidates = [
-        Path(os.environ.get("PROGRAMFILES", r"C:\Program Files"))
-        / "Google/Chrome/Application/chrome.exe",
+        Path(os.environ.get("PROGRAMFILES", r"C:\Program Files")) / "Google/Chrome/Application/chrome.exe",
         Path(os.environ.get("PROGRAMFILES(X86)", r"C:\Program Files (x86)"))
         / "Google/Chrome/Application/chrome.exe",
         Path(os.environ.get("LOCALAPPDATA", "")) / "Google/Chrome/Application/chrome.exe",
@@ -26,8 +25,7 @@ def find_browser_binary(configured: str = "") -> str:
         / "BraveSoftware/Brave-Browser/Application/brave.exe",
         Path(os.environ.get("PROGRAMFILES(X86)", r"C:\Program Files (x86)"))
         / "BraveSoftware/Brave-Browser/Application/brave.exe",
-        Path(os.environ.get("LOCALAPPDATA", ""))
-        / "BraveSoftware/Brave-Browser/Application/brave.exe",
+        Path(os.environ.get("LOCALAPPDATA", "")) / "BraveSoftware/Brave-Browser/Application/brave.exe",
     ]
     for p in candidates:
         if p.exists():

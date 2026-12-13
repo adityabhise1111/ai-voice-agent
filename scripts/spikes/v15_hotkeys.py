@@ -23,10 +23,12 @@ def test_pynput_lib() -> dict[str, object]:
     try:
         from pynput import keyboard
 
-        gh = keyboard.GlobalHotKeys({
-            "<ctrl>+<alt>+<space>": lambda: None,
-            "<ctrl>+<alt>+q": lambda: None,
-        })
+        gh = keyboard.GlobalHotKeys(
+            {
+                "<ctrl>+<alt>+<space>": lambda: None,
+                "<ctrl>+<alt>+q": lambda: None,
+            }
+        )
         gh.start()
         time.sleep(0.1)
         gh.stop()
