@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import secrets
 from typing import Any
 from urllib.parse import quote_plus
@@ -20,10 +21,16 @@ from jarvis.contracts import (
 )
 
 
-def _wrap_untrusted(text: str, *, max_chars: int = 900) -> str:
+def _wrap_untrusted(text: str, *, offset: int = 0, max_chars: int = 3500) -> str:
     bid = secrets.token_hex(4)
-    excerpt = text[:max_chars]
-    return f"<<UNTRUSTED_PAGE_CONTENT id={bid}>>\n{excerpt}\n<<END id={bid}>>"
+    start = max(0, offset)
+    excerpt = text[start : start + max_chars]
+    more = (
+        f" (truncated; total={len(text)} chars, use offset={start + max_chars} for more)"
+        if start + max_chars < len(text)
+        else ""
+    )
+    return f"<<UNTRUSTED_PAGE_CONTENT id={bid}{more}>>\n{excerpt}\n<<END id={bid}>>"
 
 
 async def _ensure_browser(ctx: ExecutionContext, launcher: BrowserLauncher | None) -> Any:
@@ -65,7 +72,7 @@ def register_browser_primitives(
             else f"https://www.google.com/search?q={quote_plus(query)}"
         )
         res = await browser.open_url(url)
-        snap = await browser.snapshot(interactive=True, compact=True)
+        snap = await browser.snapshot(interactive=False, compact=True)
         return ToolOutput(
             data={
                 "url": res.url_after or url,
@@ -80,7 +87,7 @@ def register_browser_primitives(
         if not url.startswith(("http://", "https://")):
             url = f"https://{url}"
         res = await browser.open_url(url)
-        snap = await browser.snapshot(interactive=True, compact=True)
+        snap = await browser.snapshot(interactive=False, compact=True)
         return ToolOutput(
             data={"url": res.url_after or url, "page_excerpt": _wrap_untrusted(snap.text)},
             evidence=[Evidence(kind="url", summary=f"Opened {res.url_after or url}")],
@@ -89,21 +96,25 @@ def register_browser_primitives(
     async def _browser_snapshot(args: dict[str, Any], ctx: ExecutionContext) -> ToolOutput:
         browser = await _ensure_browser(ctx, launcher)
         scope = str(args["scope"]) if args.get("scope") else None
-        snap = await browser.snapshot(interactive=True, compact=True, scope=scope)
+        offset = int(args.get("offset") or 0)
+        interactive = bool(args.get("interactive", False))
+        snap = await browser.snapshot(interactive=interactive, compact=True, scope=scope)
         return ToolOutput(
-            data={"url": snap.url, "page_excerpt": _wrap_untrusted(snap.text)},
+            data={"url": snap.url, "page_excerpt": _wrap_untrusted(snap.text, offset=offset)},
             evidence=[Evidence(kind="snapshot_excerpt", summary=f"Snapshot of {snap.url}")],
         )
 
     async def _browser_click(args: dict[str, Any], ctx: ExecutionContext) -> ToolOutput:
         browser = await _ensure_browser(ctx, launcher)
-        loc = Locator(
-            role=str(args["role"]) if args.get("role") else None,
-            name=str(args["name"]),
-            nth=0,
-        )
-        res = await browser.click(loc)
-        snap = await browser.snapshot(interactive=True, compact=True)
+        name = str(args["name"]).strip()
+        role = str(args["role"]) if args.get("role") else None
+        loc = Locator(role=role, name=name, nth=0)
+        try:
+            res = await browser.click(loc)
+        except JarvisError:
+            fuzzy = Locator(role=role, name_regex=f"(?i){re.escape(name)}", nth=0)
+            res = await browser.click(fuzzy)
+        snap = await browser.snapshot(interactive=False, compact=True)
         return ToolOutput(
             data={"url": res.url_after or snap.url, "page_excerpt": _wrap_untrusted(snap.text)},
             evidence=[Evidence(kind="text", summary=f"Clicked {args['name']!r}")],
@@ -172,10 +183,17 @@ def register_browser_primitives(
     registry.register(
         ToolSpec(
             name="browser_snapshot",
-            description="Read interactive elements and visible text of the current browser tab.",
+            description=(
+                "Read visible text (titles, prices) and interactive elements of the current "
+                "browser tab. Use offset to read further down long pages."
+            ),
             parameters={
                 "type": "object",
-                "properties": {"scope": {"type": "string"}},
+                "properties": {
+                    "scope": {"type": "string"},
+                    "offset": {"type": "integer", "minimum": 0},
+                    "interactive": {"type": "boolean"},
+                },
                 "additionalProperties": False,
             },
             risk=RiskLevel.L0_READ,
