@@ -159,4 +159,17 @@ forbidden_modules = [
     "jarvis.llm",
     "jarvis.tools",
     "jarvis.safety",
+    "jarvis.adapters",
+]
+
+[[tool.importlinter.contracts]]
+name = "Adapters only imports contracts, config, observability"
+type = "forbidden"
+source_modules = ["jarvis.adapters"]
+forbidden_modules = [
+    "jarvis.safety",
+    "jarvis.tools",
+    "jarvis.llm",
+    "jarvis.agent",
+    "jarvis.voice",
 ]

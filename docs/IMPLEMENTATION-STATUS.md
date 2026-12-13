@@ -59,8 +59,8 @@ Next Task: S0.2 — V-00 Environment Inventory & Dependency Check
 - [ ] S7b Wake word (conditional on V-08 owner audio)
 
 ## Phase 4 & 5 — Browser Adapter & WhatsApp Skill
-- [~] S8 Browser adapter, launcher, mock site (`cli`, `parser`, `locators`, `allowlist`, `launcher`, `adapter`, `tests/browser_local/site/`)
-- [ ] S9a WhatsApp prepare flow (`anchors`, `matching`, `skill`, `tools`, `capture_whatsapp_fixtures.py`, live self-chat prepare)
+- [x] S8 Browser adapter, launcher, mock site (`cli`, `parser`, `locators`, `allowlist`, `launcher`, `adapter`, `tests/browser_local/site/`)
+- [~] S9a WhatsApp prepare flow (`anchors`, `matching`, `skill`, `tools`, `capture_whatsapp_fixtures.py`)
 - [ ] S9b WhatsApp commit & verification (`commit`, `WhatsAppMessagePresentVerifier`, live self-chat send)
 
 ## Phase 6 — Integration, Hardening, Acceptance

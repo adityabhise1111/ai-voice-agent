@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Jarvis Mock Chat</title>
+  <style>
+    body { font-family: sans-serif; margin: 20px; }
+    #overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,0.4); z-index: 100;
+    }
+  </style>
+</head>
+<body>
+  <h1 id="header">Aditya Bhise</h1>
+  <input id="search" type="text" aria-label="Search input textbox" oninput="filterContacts(this.value)" />
+  <div id="results" role="list">
+    <button type="button" onclick="openChat('Aditya Bhise')">Aditya Bhise</button>
+    <button type="button" onclick="openChat('Jarvis Test A')">Jarvis Test A</button>
+    <button type="button" onclick="openChat('Jarvis Test B')">Jarvis Test B</button>
+  </div>
+  <div id="messages" aria-label="Message list">
+    <div data-outgoing="true">Earlier message</div>
+  </div>
+  <div id="composer" contenteditable="true" role="textbox" aria-label="Type a message"></div>
+  <button id="send-btn" type="button" onclick="sendMessage()">Send</button>
+  <button id="overlay-btn" type="button" onclick="document.getElementById('overlay').style.display='block'">Cover</button>
+  <a id="ext-link" href="https://example.com/">External Link</a>
+  <div id="overlay">Modal Overlay</div>
+  <script>
+    const allContacts = ['Aditya Bhise', 'Jarvis Test A', 'Jarvis Test B'];
+    function filterContacts(q) {
+      const box = document.getElementById('results');
+      const matches = allContacts.filter(c => c.toLowerCase().includes(q.toLowerCase()));
+      box.innerHTML = matches.map(c => `<button type="button" onclick="openChat('${c}')">${c}</button>`).join('');
+    }
+    function openChat(name) {
+      document.getElementById('header').textContent = name;
+    }
+    function sendMessage() {
+      const comp = document.getElementById('composer');
+      const txt = comp.innerText.trim();
+      if (!txt) return;
+      const div = document.createElement('div');
+      div.setAttribute('data-outgoing', 'true');
+      div.textContent = txt;
+      document.getElementById('messages').appendChild(div);
+      comp.innerText = '';
+    }
+  </script>
+</body>
+</html>
