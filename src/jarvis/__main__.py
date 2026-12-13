@@ -52,12 +52,30 @@ def _cmd_doctor(config_path: Path) -> int:
     return 0
 
 
+def _cmd_stop() -> int:
+    import time
+
+    stop_file = Path("state/STOP")
+    stop_file.parent.mkdir(parents=True, exist_ok=True)
+    stop_file.write_text("stop\n", encoding="utf-8")
+    deadline = time.monotonic() + 2.0
+    while time.monotonic() < deadline:
+        if not stop_file.exists():
+            print("Jarvis acknowledged stop.")
+            return 0
+        time.sleep(0.05)
+    print("Stop signal written (state/STOP); no active Jarvis poller acknowledged within 2s.")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
 
     if args.command == "doctor":
         return _cmd_doctor(args.config)
+    if args.command == "stop":
+        return _cmd_stop()
 
     print(f"'{args.command}' is not implemented in this stage.")
     return 0
