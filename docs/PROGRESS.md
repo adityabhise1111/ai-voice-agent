@@ -1,13 +1,15 @@
 # Progress
 
 ## Current state
-Stage: S0 (Validation) — in progress
+Stage: S2 (Contracts, Amendments, Fakes, Freeze) — in progress
 Last updated: 2026-12-13   Contract version: 1.0.0 (pre-freeze)   Tag(s): none
 
 ## Stage checklist
 | Stage | Status | Gate evidence (commands + result) | Date | Notes |
 |---|---|---|---|---|
-| S0 | in progress | Bootstrap complete (`.gitignore`, trackers) | 2026-12-13 | Started |
+| S0 | partial (autonomous done) | V-00/V-07/V-11/V-12/V-15 passed; V-01 CDP/loopback ok; V-05/V-06/V-08/V-09/V-14 pending owner QR/audio | 2026-12-13 | See `docs/validation/PHASE0-SUMMARY.md` |
+| S1 | done | `doctor`, `ruff`, `mypy`, `lint-imports`, `pytest` (8 passed) | 2026-12-13 | `config.example.toml` validated |
+| S2 | in progress | — | 2026-12-13 | Started |
 
 ## Validation status (mirror of RISKS §5)
 | Decision | V-task | Result | Report |
