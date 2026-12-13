@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 from typing import Any
+from urllib.parse import urlparse
 
 from jarvis.adapters.browser.allowlist import check_url_allowed, is_url_allowed
 from jarvis.adapters.browser.cli import CommandRunner
@@ -76,7 +77,23 @@ class AgentBrowserCliAdapter(BrowserAdapter):
         self._require_connected()
         check_url_allowed(url, self._allowed_domains)
         payload, dt = await self._runner.exec_json(["open", url], token=self._token)
-        ensure_success(payload)
+        try:
+            ensure_success(payload)
+        except JarvisError as exc:
+            if "timeout" in str(exc).lower():
+                after = await self.current_url()
+                req_host = (urlparse(url).hostname or "").removeprefix("www.")
+                cur_host = (urlparse(after).hostname or "").removeprefix("www.")
+                if after and req_host and (req_host in cur_host or cur_host in req_host):
+                    if not is_url_allowed(after, self._allowed_domains):
+                        await self._recover_disallowed_navigation()
+                        raise JarvisError(
+                            ErrorCode.DOMAIN_NOT_ALLOWED,
+                            f"Redirected to disallowed domain: {after}",
+                        ) from exc
+                    self._audit_cmd("open_url", {"url": url, "partial_timeout": True})
+                    return ActionResult(ok=True, url_after=after, duration_s=dt)
+            raise
         after = await self.current_url()
         if after and not is_url_allowed(after, self._allowed_domains):
             await self._recover_disallowed_navigation()

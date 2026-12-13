@@ -21,7 +21,7 @@ from jarvis.contracts import (
 )
 
 
-def _wrap_untrusted(text: str, *, offset: int = 0, max_chars: int = 3500) -> str:
+def _wrap_untrusted(text: str, *, offset: int = 0, max_chars: int = 6000) -> str:
     bid = secrets.token_hex(4)
     start = max(0, offset)
     excerpt = text[start : start + max_chars]
@@ -72,7 +72,7 @@ def register_browser_primitives(
             else f"https://www.google.com/search?q={quote_plus(query)}"
         )
         res = await browser.open_url(url)
-        snap = await browser.snapshot(interactive=False, compact=True)
+        snap = await browser.snapshot(interactive=True, compact=True)
         return ToolOutput(
             data={
                 "url": res.url_after or url,
@@ -87,7 +87,7 @@ def register_browser_primitives(
         if not url.startswith(("http://", "https://")):
             url = f"https://{url}"
         res = await browser.open_url(url)
-        snap = await browser.snapshot(interactive=False, compact=True)
+        snap = await browser.snapshot(interactive=True, compact=True)
         return ToolOutput(
             data={"url": res.url_after or url, "page_excerpt": _wrap_untrusted(snap.text)},
             evidence=[Evidence(kind="url", summary=f"Opened {res.url_after or url}")],
@@ -95,10 +95,17 @@ def register_browser_primitives(
 
     async def _browser_snapshot(args: dict[str, Any], ctx: ExecutionContext) -> ToolOutput:
         browser = await _ensure_browser(ctx, launcher)
-        scope = str(args["scope"]) if args.get("scope") else None
+        raw_scope = str(args["scope"]).strip() if args.get("scope") else ""
+        scope = None if raw_scope.lower() in {"", "page", "document", "window", "all"} else raw_scope
         offset = int(args.get("offset") or 0)
         interactive = bool(args.get("interactive", False))
-        snap = await browser.snapshot(interactive=interactive, compact=True, scope=scope)
+        try:
+            snap = await browser.snapshot(interactive=interactive, compact=True, scope=scope)
+        except JarvisError:
+            if scope is not None:
+                snap = await browser.snapshot(interactive=interactive, compact=True, scope=None)
+            else:
+                raise
         return ToolOutput(
             data={"url": snap.url, "page_excerpt": _wrap_untrusted(snap.text, offset=offset)},
             evidence=[Evidence(kind="snapshot_excerpt", summary=f"Snapshot of {snap.url}")],
@@ -158,6 +165,7 @@ def register_browser_primitives(
             side_effect=SideEffect.LOCAL_UI,
             tier="primitive",
             idempotent=True,
+            timeout_s=60.0,
         ),
         _browser_search,
     )
@@ -176,6 +184,7 @@ def register_browser_primitives(
             side_effect=SideEffect.LOCAL_UI,
             tier="primitive",
             idempotent=True,
+            timeout_s=60.0,
         ),
         _browser_open,
     )
@@ -200,6 +209,7 @@ def register_browser_primitives(
             side_effect=SideEffect.NONE,
             tier="primitive",
             idempotent=True,
+            timeout_s=60.0,
         ),
         _browser_snapshot,
     )
@@ -221,6 +231,7 @@ def register_browser_primitives(
             side_effect=SideEffect.LOCAL_UI,
             tier="primitive",
             idempotent=True,
+            timeout_s=60.0,
         ),
         _browser_click,
     )
