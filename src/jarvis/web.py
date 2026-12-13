@@ -20,6 +20,12 @@ from jarvis.contracts import (
     new_id,
 )
 from jarvis.safety import RuntimeCancellationToken
+from jarvis.voice import (
+    EnergyRecorder,
+    FasterWhisperSTT,
+    SoundDeviceAudioInput,
+    WinsoundEarcon,
+)
 
 _HTML_PAGE = """<!doctype html>
 <html lang="en">
@@ -132,6 +138,7 @@ _HTML_PAGE = """<!doctype html>
 
     let lastMsgId = 0;
     let awaitingApproval = false;
+    let localVoiceReady = false;
 
     function speakText(text) {
       if (!ttsToggle.checked || !("speechSynthesis" in window)) return;
@@ -161,6 +168,7 @@ _HTML_PAGE = """<!doctype html>
         const data = await res.json();
         statusEl.textContent = data.status;
         awaitingApproval = data.awaiting_approval;
+        localVoiceReady = Boolean(data.local_voice);
         approvalBar.classList.toggle("show", awaitingApproval);
         for (const m of data.messages) {
           lastMsgId = Math.max(lastMsgId, m.id);
@@ -204,25 +212,43 @@ _HTML_PAGE = """<!doctype html>
     };
 
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let browserRec = null;
     if (SpeechRec) {
-      const rec = new SpeechRec();
-      rec.lang = "en-US";
-      rec.interimResults = false;
-      rec.onstart = () => { speakBtn.classList.add("listening"); speakBtn.textContent = "Listening..."; };
-      rec.onend = () => { speakBtn.classList.remove("listening"); speakBtn.textContent = "Speak"; };
-      rec.onresult = (e) => {
+      browserRec = new SpeechRec();
+      browserRec.lang = "en-US";
+      browserRec.interimResults = false;
+      browserRec.onstart = () => {
+        speakBtn.classList.add("listening"); speakBtn.textContent = "Listening...";
+      };
+      browserRec.onend = () => { speakBtn.classList.remove("listening"); speakBtn.textContent = "Speak"; };
+      browserRec.onresult = (e) => {
         const transcript = e.results[0][0].transcript;
         if (transcript) sendText(transcript);
       };
-      rec.onerror = (e) => { appendMsg("System", "Voice recognition error: " + e.error); };
-      speakBtn.onclick = () => {
-        if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-        rec.start();
+      browserRec.onerror = (e) => {
+        appendMsg("System", "Browser voice error (" + e.error + "). Using local mic if available.");
       };
-    } else {
-      speakBtn.disabled = true;
-      speakBtn.title = "Use Chrome or Edge for browser voice input";
     }
+
+    speakBtn.onclick = async () => {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      if (localVoiceReady) {
+        speakBtn.classList.add("listening");
+        speakBtn.textContent = "Listening...";
+        try {
+          await fetch("/api/voice", {method: "POST"});
+        } finally {
+          speakBtn.classList.remove("listening");
+          speakBtn.textContent = "Speak";
+        }
+        return;
+      }
+      if (browserRec) {
+        browserRec.start();
+      } else {
+        appendMsg("System", "Voice input is still loading or unavailable in this browser.");
+      }
+    };
   </script>
 </body>
 </html>
@@ -271,6 +297,10 @@ class JarvisWebServer:
         self._busy = False
         self._loop = asyncio.new_event_loop()
         self._app: JarvisApp | None = None
+        self._recorder: EnergyRecorder | None = None
+        self._stt: FasterWhisperSTT | None = None
+        self._earcon: WinsoundEarcon | None = None
+        self._local_voice_ready = False
 
     def add_message(self, speaker: str, text: str) -> None:
         with self._lock:
@@ -287,6 +317,7 @@ class JarvisWebServer:
             return {
                 "status": self._status,
                 "awaiting_approval": self._awaiting_approval,
+                "local_voice": self._local_voice_ready,
                 "messages": msgs,
             }
 
@@ -304,6 +335,59 @@ class JarvisWebServer:
             self._reply_future = None
             with self._lock:
                 self._awaiting_approval = False
+
+    def submit_voice(self) -> None:
+        if not self._local_voice_ready or self._recorder is None or self._stt is None:
+            self.add_message("System", "Local voice STT is still loading or unavailable.")
+            return
+        if self._busy and not self._awaiting_approval:
+            self.add_message("System", "Jarvis is still working on the previous request...")
+            return
+        asyncio.run_coroutine_threadsafe(self._run_voice(), self._loop)
+
+    async def _run_voice(self) -> None:
+        assert self._app is not None and self._recorder is not None and self._stt is not None
+        tok = RuntimeCancellationToken()
+        if not self._awaiting_approval:
+            self._busy = True
+            self._active_token = tok
+        try:
+            if self._earcon is not None:
+                self._earcon.play("listening")
+            self.set_status("Listening...")
+            rec = await self._recorder.record_utterance(
+                max_seconds=self._app.config.voice.max_utterance_seconds,
+                silence_end_ms=self._app.config.voice.silence_end_ms,
+                token=tok,
+            )
+            self.set_status("Transcribing...")
+            stt_res = await self._stt.transcribe(rec, hints=self._app._stt_hints())
+            text = stt_res.text.strip()
+            if not text:
+                self.add_message("System", "Didn't catch that. Try speaking again.")
+                return
+            if self._awaiting_approval and self._reply_future is not None and not self._reply_future.done():
+                self.add_message("You", text)
+                self._reply_future.set_result(OwnerReply(text=text, via="voice", transcript=stt_res))
+                return
+            self.add_message("You", f"(voice) {text}")
+            self.set_status("Thinking...")
+            req = UserRequest(
+                task_id=new_id(),
+                text=text,
+                source="voice",
+                received_at=datetime.now(UTC),
+            )
+            reply = await self._app.handle_request(req, tok)
+            self.add_message("Jarvis", reply)
+        except JarvisError as exc:
+            if exc.code != ErrorCode.CANCELLED:
+                self.add_message("System", str(exc))
+        finally:
+            if not self._awaiting_approval:
+                self._active_token = None
+                self._busy = False
+                self.set_status("Ready")
 
     def submit_chat(self, text: str) -> None:
         if self._busy or self._app is None:
@@ -361,7 +445,25 @@ class JarvisWebServer:
         await app.kill_switch.start()
         self._app = app
         self.set_status(f"Ready ({cfg.llm.model.split('/')[-1]})")
-        self.add_message("System", "Web UI ready. Type or click Speak in Chrome/Edge.")
+        self.add_message("System", "Web UI ready. Loading local offline voice...")
+        try:
+            audio = SoundDeviceAudioInput(device=cfg.voice.mic_device or None)
+            recorder = EnergyRecorder(audio)
+            stt = FasterWhisperSTT(
+                model_size=cfg.voice.stt_model,
+                device=cfg.voice.stt_device,
+                compute_type=cfg.voice.stt_compute_type,
+            )
+            await asyncio.to_thread(stt.warm_up)
+            self._recorder = recorder
+            self._stt = stt
+            self._earcon = WinsoundEarcon()
+            self._local_voice_ready = True
+            self.set_status("Ready (Voice + Text)")
+            self.add_message("System", "Local voice input ready! Click Speak to talk.")
+        except Exception as exc:
+            self.add_message("System", f"Local mic unavailable ({exc}); using browser voice/text.")
+            self.set_status("Ready")
 
     def _start_loop(self) -> None:
         def _runner() -> None:
@@ -431,6 +533,10 @@ class JarvisWebServer:
                     return
                 if self.path == "/api/stop":
                     server_ref.stop_active()
+                    self._send_json(HTTPStatus.OK, {"ok": True})
+                    return
+                if self.path == "/api/voice":
+                    server_ref.submit_voice()
                     self._send_json(HTTPStatus.OK, {"ok": True})
                     return
                 self._send_json(HTTPStatus.NOT_FOUND, {"error": "not found"})
