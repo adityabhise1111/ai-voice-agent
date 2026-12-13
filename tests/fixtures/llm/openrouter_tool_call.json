@@ -1,0 +1,25 @@
+{
+  "id": "chatcmpl-openrouter-tool",
+  "model": "openai/gpt-4o-mini",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_or_1",
+            "type": "function",
+            "function": {
+              "name": "whatsapp_prepare_message",
+              "arguments": "{\"contact_query\": \"Aditya Bhise\", \"message\": \"I won't be able to come this morning. Can we have the meeting at 2 PM?\"}"
+            }
+          }
+        ]
+      },
+      "finish_reason": "tool_calls"
+    }
+  ],
+  "usage": {"prompt_tokens": 180, "completion_tokens": 35}
+}

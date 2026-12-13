@@ -51,8 +51,8 @@ Next Task: S0.2 — V-00 Environment Inventory & Dependency Check
 - [x] S4 Tool registry & action executor (`registry.py`, `executor.py`, `result_format.py`, full ErrorCode & bypass tests)
 
 ## Phase 3 — Brain: LLM Provider & Orchestrator
-- [~] S5 LLM provider layer (`ADR-0001`, `openai_compat.py`, `normalizers.py`, `factory.py`, `prompts.py`, fixtures, `llm_live` smoke)
-- [ ] S6 Orchestrator, spoken templates, text mode (`spoken_templates.py`, `orchestrator.py`, `owner_console.py`, `app.py`, `jarvis text`)
+- [x] S5 LLM provider layer (`ADR-0001`, `openai_compat.py`, `normalizers.py`, `factory.py`, `prompts.py`, fixtures, `llm_live` smoke)
+- [~] S6 Orchestrator, spoken templates, text mode (`spoken_templates.py`, `orchestrator.py`, `owner_console.py`, `app.py`, `jarvis text`)
 
 ## Phase 2 — Voice Interface
 - [ ] S7a PTT path (`audio_input`, `ptt`, `recorder`, `stt_faster_whisper`, `tts_sapi`, `earcons`, `session`)
