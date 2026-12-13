@@ -74,6 +74,10 @@ warn_unused_ignores = true
 disallow_untyped_defs = true
 mypy_path = "src"
 
+[[tool.mypy.overrides]]
+module = ["jsonschema", "jsonschema.*", "sounddevice", "faster_whisper", "openwakeword", "pyttsx3"]
+ignore_missing_imports = true
+
 [tool.importlinter]
 root_package = "jarvis"
 exclude_type_checking_imports = true
@@ -86,6 +90,7 @@ forbidden_modules = [
     "jarvis.config",
     "jarvis.observability",
     "jarvis.safety",
+    "jarvis.tools",
 ]
 
 [[tool.importlinter.contracts]]
@@ -95,10 +100,19 @@ source_modules = ["jarvis.observability"]
 forbidden_modules = [
     "jarvis.config",
     "jarvis.safety",
+    "jarvis.tools",
 ]
 
 [[tool.importlinter.contracts]]
 name = "Safety only imports contracts, config, observability"
 type = "forbidden"
 source_modules = ["jarvis.safety"]
+forbidden_modules = [
+    "jarvis.tools",
+]
+
+[[tool.importlinter.contracts]]
+name = "Tools only imports contracts, config, safety, observability"
+type = "forbidden"
+source_modules = ["jarvis.tools"]
 forbidden_modules = []

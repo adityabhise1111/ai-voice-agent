@@ -1,7 +1,7 @@
 # Progress
 
 ## Current state
-Stage: S4 (Tool Registry and Action Executor) — in progress
+Stage: S5 (LLM Provider Layer) — in progress
 Last updated: 2026-12-13   Contract version: 1.1.0 (frozen)   Tag(s): contracts-v1.1.0
 
 ## Stage checklist
@@ -11,7 +11,8 @@ Last updated: 2026-12-13   Contract version: 1.1.0 (frozen)   Tag(s): contracts-
 | S1 | done | `doctor`, `ruff`, `mypy`, `lint-imports`, `pytest` (8 passed) | 2026-12-13 | `config.example.toml` validated |
 | S2 | done | `ruff`, `mypy` (13 files), `lint-imports` (1 kept), `pytest` (20 passed, 97.01% cov) | 2026-12-13 | Contracts frozen at 1.1.0 (`contracts-v1.1.0`) |
 | S3 | done | `ruff`, `mypy` (23 files), `lint-imports` (3 kept), `pytest` (57 passed, 92.48% cov) | 2026-12-13 | Win32 `RegisterHotKey` + `state/STOP` verified |
-| S4 | in progress | — | 2026-12-13 | Started |
+| S4 | done | `ruff`, `mypy` (27 files), `lint-imports` (4 kept), `pytest` (62 passed, 92.35% cov) | 2026-12-13 | Full pipeline + bypass tests green |
+| S5 | in progress | — | 2026-12-13 | Started |
 
 ## Validation status (mirror of RISKS §5)
 | Decision | V-task | Result | Report |
