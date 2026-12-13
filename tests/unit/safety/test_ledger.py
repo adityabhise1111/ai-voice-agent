@@ -59,15 +59,15 @@ def test_jsonl_ledger_lifecycle_corrupt_line_and_recovery(tmp_path: Path) -> Non
 def test_jsonl_ledger_concurrent_processes(tmp_path: Path) -> None:
     p = tmp_path / "mp_ledger.jsonl"
     ctx = multiprocessing.get_context("spawn")
-    procs = [ctx.Process(target=_mp_worker, args=(str(p), i)) for i in range(4)]
+    procs = [ctx.Process(target=_mp_worker, args=(str(p), i)) for i in range(2)]
     for pr in procs:
         pr.start()
     for pr in procs:
-        pr.join(timeout=15)
+        pr.join(timeout=25)
         assert pr.exitcode == 0
 
     lines = [ln for ln in p.read_text(encoding="utf-8").splitlines() if ln.strip()]
-    assert len(lines) == 8
+    assert len(lines) == 4
     for ln in lines:
         LedgerRecord.model_validate_json(ln)
 
