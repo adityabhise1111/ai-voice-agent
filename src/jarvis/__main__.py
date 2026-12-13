@@ -28,6 +28,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("run", help="Start Jarvis in configured voice mode")
     sub.add_parser("text", help="Start Jarvis in interactive console text mode")
+    sub.add_parser("ui", help="Start Jarvis in desktop UI mode (voice + text)")
     sub.add_parser("stop", help="Signal a running Jarvis instance to stop")
     sub.add_parser("doctor", help="Check environment, versions, and configuration")
     return parser
@@ -88,6 +89,7 @@ def main(argv: list[str] | None = None) -> int:
     import asyncio
 
     from jarvis.app import run_text_mode, run_voice_mode
+    from jarvis.ui import run_ui_mode
 
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -96,6 +98,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_doctor(args.config)
     if args.command == "stop":
         return _cmd_stop()
+    if args.command == "ui":
+        return run_ui_mode(args.config, console_only=True)
     if args.command == "text":
         try:
             return asyncio.run(run_text_mode(args.config, console_only=True))
