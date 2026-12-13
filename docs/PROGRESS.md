@@ -1,7 +1,7 @@
 # Progress
 
 ## Current state
-Stage: S8 (Browser Adapter, Launcher, Mock Site) — in progress
+Stage: S9 (WhatsApp Skill — Prepare, Commit, Verify) — in progress
 Last updated: 2026-12-13   Contract version: 1.1.0 (frozen)   Tag(s): contracts-v1.1.0
 
 ## Stage checklist
@@ -15,7 +15,8 @@ Last updated: 2026-12-13   Contract version: 1.1.0 (frozen)   Tag(s): contracts-
 | S5 | done | `ruff`, `mypy` (32 files), `lint-imports` (5 kept), `pytest` (69 passed), `llm_live` smoke passed | 2026-12-13 | ADR-0001 committed |
 | S6 | done | `ruff`, `mypy` (38 files), `lint-imports` (8 kept), `pytest` (78 passed, 90.76% cov) | 2026-12-13 | `jarvis text` + provider swap green |
 | S7a | done (live mic pending owner) | `ruff`, `mypy` (45 files), `lint-imports` (8 kept), `pytest` (82 passed), `audio` synthetic WAV passed | 2026-12-13 | Out-of-process SAPI + `small.en` STT verified |
-| S8 | in progress | — | 2026-12-13 | Started |
+| S8 | done | `ruff`, `mypy` (53 files), `lint-imports` (9 kept), `pytest` (85 passed), `browser_local` passed | 2026-12-13 | Real `agent-browser` on local mock site green |
+| S9 | in progress | — | 2026-12-13 | Started |
 
 ## Validation status (mirror of RISKS §5)
 | Decision | V-task | Result | Report |
