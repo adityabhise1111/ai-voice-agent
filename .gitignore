@@ -1,0 +1,43 @@
+# Secrets & local config
+.env
+.env.*
+!.env.example
+config/config.toml
+config/policy.toml
+config/contacts.toml
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+.venv/
+venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Node
+node_modules/
+
+# Runtime state & logs
+state/
+logs/
+*.log
+*.jsonl
+
+# Private fixtures & audio
+tests/fixtures/private/
+*.wav
+*.mp3
+*.ogg
+
+# Browser profile dirs
+jarvis-profile/
+*.sqlite
+*.db

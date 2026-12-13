@@ -1,0 +1,27 @@
+{
+  "name": "ai-voice-agent",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/adityabhise1111/ai-voice-agent.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/adityabhise1111/ai-voice-agent/issues"
+  },
+  "homepage": "https://github.com/adityabhise1111/ai-voice-agent#readme",
+  "dependencies": {
+    "agent-browser": "0.45.0"
+  }
+}

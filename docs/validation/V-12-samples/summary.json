@@ -1,0 +1,66 @@
+{
+  "timings": {
+    "get_url": {
+      "n": 30,
+      "min_ms": 21.7,
+      "p50_ms": 33.8,
+      "p95_ms": 46.2,
+      "max_ms": 55.7
+    },
+    "snapshot_ic": {
+      "n": 30,
+      "min_ms": 34.1,
+      "p50_ms": 47.9,
+      "p95_ms": 73.5,
+      "max_ms": 78.9
+    },
+    "tab_list": {
+      "n": 30,
+      "min_ms": 27.4,
+      "p50_ms": 32.1,
+      "p95_ms": 49.0,
+      "max_ms": 51.9
+    }
+  },
+  "samples": {
+    "snapshot": {
+      "rc": 0,
+      "ms": 51.7,
+      "sample": "{\"success\":true,\"data\":{\"lifecycle\":{\"effectiveLaunch\":{\"browserLaunched\":true,\"engine\":\"chrome\",\"launchHash\":17461799183016884555},\"launched\":false,\"relaunchedBrowser\":false,\"restartedBackground\":false,\"restoreStatus\":\"not_configured\",\"reused\":true,\"saveStatus\":\"not_attempted\"},\"origin\":\"http://127"
+    },
+    "tab_list": {
+      "rc": 0,
+      "ms": 42.9,
+      "sample": "{\"success\":true,\"data\":{\"lifecycle\":{\"effectiveLaunch\":{\"browserLaunched\":true,\"engine\":\"chrome\",\"launchHash\":17461799183016884555},\"launched\":false,\"relaunchedBrowser\":false,\"restartedBackground\":false,\"restoreStatus\":\"not_configured\",\"reused\":true,\"saveStatus\":\"not_attempted\"},\"tabs\":[{\"active\":tr"
+    },
+    "get_url": {
+      "rc": 0,
+      "ms": 36.2,
+      "sample": "{\"success\":true,\"data\":{\"lifecycle\":{\"effectiveLaunch\":{\"browserLaunched\":true,\"engine\":\"chrome\",\"launchHash\":17461799183016884555},\"launched\":false,\"relaunchedBrowser\":false,\"restartedBackground\":false,\"restoreStatus\":\"not_configured\",\"reused\":true,\"saveStatus\":\"not_attempted\"},\"url\":\"http://127.0."
+    },
+    "fill_ok": {
+      "rc": 1,
+      "ms": 50.2,
+      "sample": "{\"success\":false,\"data\":null,\"error\":\"not_editable: Element @e1 (<h1>) cannot be filled: focusing it does not move focus, so the text would go to whatever was focused before\",\"code\":\"not_editable\"}"
+    },
+    "click_ok": {
+      "rc": 0,
+      "ms": 70.7,
+      "sample": "{\"success\":true,\"data\":{\"clicked\":\"@e2\",\"lifecycle\":{\"effectiveLaunch\":{\"browserLaunched\":true,\"engine\":\"chrome\",\"launchHash\":17461799183016884555},\"launched\":false,\"relaunchedBrowser\":false,\"restartedBackground\":false,\"restoreStatus\":\"not_configured\",\"reused\":true,\"saveStatus\":\"not_attempted\"}},\"er"
+    },
+    "err_unknown_ref": {
+      "rc": 1,
+      "ms": 42.4,
+      "sample": "{\"success\":false,\"data\":null,\"error\":\"Unknown ref: e9999\"}"
+    },
+    "err_stale_ref": {
+      "rc": 1,
+      "ms": 41.6,
+      "sample": "{\"success\":false,\"data\":null,\"error\":\"Could not locate element with role=button name=Item A\"}"
+    },
+    "batch": {
+      "rc": 0,
+      "sample": "[{\"command\":[\"get\",\"url\"],\"error\":null,\"result\":{\"lifecycle\":{\"effectiveLaunch\":{\"browserLaunched\":true,\"engine\":\"chrome\",\"launchHash\":17461799183016884555},\"launched\":false,\"relaunchedBrowser\":false,\"restartedBackground\":false,\"restoreStatus\":\"not_configured\",\"reused\":true,\"saveStatus\":\"not_attempt"
+    }
+  }
+}

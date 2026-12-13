@@ -167,14 +167,14 @@ Phase 0 exit gate: V-00, V-01 (or V-02), V-05, V-06, V-07, V-09, V-11, V-12, V-1
 
 | Decision | Depends on | Status |
 |---|---|---|
-| D-05 Mode A as default | V-01/V-02 | Pending |
-| Browser binary (Chrome/Brave) | V-01, V-02 | Pending |
-| Mode B offered | V-03 | Pending |
-| Wake mode in POC | V-08 | Pending |
-| TTS implementation (in-process vs subprocess) | V-07 | Pending |
-| STT model | V-09 | Pending |
-| LLM model(s) | V-11 | Pending |
-| Text entry method | V-06 | Pending |
-| Spoken claim level | V-14 | Pending (default: `present`) |
-| Hotkey library | V-15 | Pending |
-| agent-browser version pin | V-12 | Pending |
+| D-05 Mode A as default | V-01/V-02 | Mode A CDP/loopback verified (QR login pending owner) |
+| Browser binary (Chrome/Brave) | V-01, V-02 | Chrome 159 selected |
+| Mode B offered | V-03 | Deferred (Mode A default) |
+| Wake mode in POC | V-08 | Pending owner audio (PTT first) |
+| TTS implementation (in-process vs subprocess) | V-07 | Out-of-process PowerShell SAPI (10.1 ms stop) |
+| STT model | V-09 | `small.en` default (pending owner audio) |
+| LLM model(s) | V-11 | `openai/gpt-4o-mini` (OpenRouter, 95% valid) |
+| Text entry method | V-06 | Pending owner WhatsApp login |
+| Spoken claim level | V-14 | Pending owner WhatsApp login (default: `present`) |
+| Hotkey library | V-15 | Win32 `RegisterHotKey` (ctypes) |
+| agent-browser version pin | V-12 | `0.45.0` (native exe, p95 < 75 ms) |

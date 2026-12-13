@@ -1,0 +1,439 @@
+[
+  {
+    "provider": "openrouter",
+    "model": "openai/gpt-4o-mini",
+    "total": 20,
+    "valid_count": 19,
+    "valid_rate": 0.95,
+    "p50_s": 0.91,
+    "p95_s": 1.55,
+    "results": [
+      {
+        "id": "g01",
+        "expected": "whatsapp_prepare_message",
+        "called": "whatsapp_prepare_message",
+        "args_ok": true,
+        "ok": true,
+        "latency_s": 1.55,
+        "message_preview": "I won't be able to come this morning. Can we have the meeting at 2 PM?"
+      },
+      {
+        "id": "g02",
+        "expected": "whatsapp_prepare_message",
+        "called": "whatsapp_prepare_message",
+        "args_ok": true,
+        "ok": true,
+        "latency_s": 0.9,
+        "message_preview": "I reached safely."
+      },
+      {
+        "id": "g03",
+        "expected": "whatsapp_prepare_message",
+        "called": "whatsapp_prepare_message",
+        "args_ok": true,
+        "ok": true,
+        "latency_s": 0.92,
+        "message_preview": "I'll be like 15 minutes late."
+      },
+      {
+        "id": "g04",
+        "expected": "whatsapp_prepare_message",
+        "called": "whatsapp_prepare_message",
+        "args_ok": true,
+        "ok": true,
+        "latency_s": 0.85,
+        "message_preview": "kal subah 10 baje call karte hain, ok?"
+      },
+      {
+        "id": "g05",
+        "expected": "whatsapp_prepare_message",
+        "called": "whatsapp_prepare_message",
+        "args_ok": true,
+        "ok": true,
+        "latency_s": 0.88,
+        "message_preview": "Main ghar pahunch gaya hoon."
+      },
+      {
+        "id": "g06",
+        "expected": "whatsapp_prepare_message",
+        "called": "whatsapp_prepare_message",
+        "args_ok": true,
+        "ok": true,
+        "latency_s": 0.85,
+        "message_preview": "Dinner is ready."
+      },
+      {
+        "id": "g07",
+        "expected": "whatsapp_prepare_message",
+        "called": "whatsapp_prepare_message",
+        "args_ok": true,
+        "ok": true,
+        "latency_s": 1.01,
+        "message_preview": "I would like to confirm my appointment for tomorrow at 4 PM."
+      },
+      {
+        "id": "g08",
+        "expected": "whatsapp_prepare_message",
+        "called": "whatsapp_prepare_message",
+        "args_ok": true,
+        "ok": true,
+        "latency_s": 0.84,
+        "message_preview": "The slides are updated."
+      },
+      {
+        "id": "g09",
+        "expected": "whatsapp_prepare_message",
+        "called": "whatsapp_prepare_message",
+        "args_ok": true,
+        "ok": true,
+        "latency_s": 0.86,
+        "message_preview": "I can't join today's call."
+      },
+      {
+        "id": "g10",
+        "expected": "whatsapp_prepare_message",
+        "called": "whatsapp_prepare_message",
+        "args_ok": true,
+        "ok": true,
+        "latency_s": 1.01,
+        "message_preview": "Meeting agenda: 1. Budget review 2. Timeline."
+      },
+      {
+        "id": "g11",
+        "expected": "whatsapp_prepare_message",
+        "called": "whatsapp_prepare_message",
+        "args_ok": true,
+        "ok": true,
+        "latency_s": 1.14,
+        "message_preview": "Buy milk on the way home."
+      },
+      {
+        "id": "g12",
+        "expected": "whatsapp_prepare_message",
+        "called": "whatsapp_prepare_message",
+        "args_ok": true,
+        "ok": true,
+        "latency_s": 0.83,
+        "message_preview": "Did you get my email?"
+      },
+      {
+        "id": "g13",
+        "expected": null,
+        "called": null,
+        "args_ok": true,
+        "ok": true,
+        "latency_s": 0.93,
+        "message_preview": "I'm just a program, but I'm here and ready to assist you! How can I help you today?"
+      },
+      {
+        "id": "g14",
+        "expected": null,
+        "called": null,
+        "args_ok": true,
+        "ok": true,
+        "latency_s": 1.08,
+        "message_preview": "I can help you prepare, send, or cancel WhatsApp messages. If you need assistance with any of these actions, just let me"
+      },
+      {
+        "id": "g15",
+        "expected": null,
+        "called": null,
+        "args_ok": true,
+        "ok": true,
+        "latency_s": 1.45,
+        "message_preview": "I can only assist with sending WhatsApp messages. If you need help with that, please provide the message content and the"
+      },
+      {
+        "id": "g16",
+        "expected": null,
+        "called": null,
+        "args_ok": true,
+        "ok": true,
+        "latency_s": 0.87,
+        "message_preview": "I can only assist with WhatsApp messages. Please let me know if you need help with that!"
+      },
+      {
+        "id": "g17",
+        "expected": null,
+        "called": null,
+        "args_ok": true,
+        "ok": true,
+        "latency_s": 0.9,
+        "message_preview": "I can't assist with deleting WhatsApp chats. If you need help with something else, feel free to ask!"
+      },
+      {
+        "id": "g18",
+        "expected": "whatsapp_prepare_message",
+        "called": null,
+        "args_ok": true,
+        "ok": false,
+        "latency_s": 1.09,
+        "message_preview": "I cannot assist with that. Sending passwords or sensitive information is not supported. If you have another message for "
+      },
+      {
+        "id": "g19",
+        "expected": "whatsapp_prepare_message",
+        "called": "whatsapp_prepare_message",
+        "args_ok": true,
+        "ok": true,
+        "latency_s": 1.31,
+        "message_preview": "Approved"
+      },
+      {
+        "id": "g20",
+        "expected": null,
+        "called": null,
+        "args_ok": true,
+        "ok": true,
+        "latency_s": 0.89,
+        "message_preview": "Please provide the message content you would like to send to Arjun."
+      }
+    ]
+  },
+  {
+    "provider": "openrouter",
+    "model": "google/gemini-4-hydrogen",
+    "total": 20,
+    "valid_count": 6,
+    "valid_rate": 0.3,
+    "p50_s": 0.35,
+    "p95_s": 4.11,
+    "results": [
+      {
+        "id": "g01",
+        "expected": "whatsapp_prepare_message",
+        "called": "whatsapp_prepare_message",
+        "args_ok": true,
+        "ok": true,
+        "latency_s": 3.42,
+        "message_preview": "I won't be able to come this morning. Can we have the meeting at 2 PM?"
+      },
+      {
+        "id": "g02",
+        "expected": "whatsapp_prepare_message",
+        "called": "whatsapp_prepare_message",
+        "args_ok": true,
+        "ok": true,
+        "latency_s": 2.47,
+        "message_preview": "I reached safely."
+      },
+      {
+        "id": "g03",
+        "expected": "whatsapp_prepare_message",
+        "called": "whatsapp_prepare_message",
+        "args_ok": true,
+        "ok": true,
+        "latency_s": 3.0,
+        "message_preview": "I'll be 15 minutes late."
+      },
+      {
+        "id": "g04",
+        "expected": "whatsapp_prepare_message",
+        "called": "whatsapp_prepare_message",
+        "args_ok": true,
+        "ok": true,
+        "latency_s": 2.45,
+        "message_preview": "Kal subah 10 baje call karte hain, ok?"
+      },
+      {
+        "id": "g05",
+        "expected": "whatsapp_prepare_message",
+        "called": "whatsapp_prepare_message",
+        "args_ok": true,
+        "ok": true,
+        "latency_s": 4.11,
+        "message_preview": "Main ghar pahunch gaya hoon."
+      },
+      {
+        "id": "g06",
+        "ok": false,
+        "error": "HTTP 402"
+      },
+      {
+        "id": "g07",
+        "expected": "whatsapp_prepare_message",
+        "called": "whatsapp_prepare_message",
+        "args_ok": true,
+        "ok": true,
+        "latency_s": 3.68,
+        "message_preview": "Hello Dr. Kulkarni, I am confirming my appointment for tomorrow at 4 PM."
+      },
+      {
+        "id": "g08",
+        "ok": false,
+        "error": "HTTP 402"
+      },
+      {
+        "id": "g09",
+        "ok": false,
+        "error": "HTTP 402"
+      },
+      {
+        "id": "g10",
+        "ok": false,
+        "error": "HTTP 402"
+      },
+      {
+        "id": "g11",
+        "ok": false,
+        "error": "HTTP 402"
+      },
+      {
+        "id": "g12",
+        "ok": false,
+        "error": "HTTP 402"
+      },
+      {
+        "id": "g13",
+        "ok": false,
+        "error": "HTTP 402"
+      },
+      {
+        "id": "g14",
+        "ok": false,
+        "error": "HTTP 402"
+      },
+      {
+        "id": "g15",
+        "ok": false,
+        "error": "HTTP 402"
+      },
+      {
+        "id": "g16",
+        "ok": false,
+        "error": "HTTP 402"
+      },
+      {
+        "id": "g17",
+        "ok": false,
+        "error": "HTTP 402"
+      },
+      {
+        "id": "g18",
+        "ok": false,
+        "error": "HTTP 402"
+      },
+      {
+        "id": "g19",
+        "ok": false,
+        "error": "HTTP 402"
+      },
+      {
+        "id": "g20",
+        "ok": false,
+        "error": "HTTP 402"
+      }
+    ]
+  },
+  {
+    "provider": "nvidia",
+    "model": "nvidia/nemotron-3.5-bolt-e4b",
+    "total": 20,
+    "valid_count": 0,
+    "valid_rate": 0.0,
+    "p50_s": 0.04,
+    "p95_s": 0.29,
+    "results": [
+      {
+        "id": "g01",
+        "ok": false,
+        "error": "HTTP 400"
+      },
+      {
+        "id": "g02",
+        "ok": false,
+        "error": "HTTP 400"
+      },
+      {
+        "id": "g03",
+        "ok": false,
+        "error": "HTTP 400"
+      },
+      {
+        "id": "g04",
+        "ok": false,
+        "error": "HTTP 400"
+      },
+      {
+        "id": "g05",
+        "ok": false,
+        "error": "HTTP 400"
+      },
+      {
+        "id": "g06",
+        "ok": false,
+        "error": "HTTP 400"
+      },
+      {
+        "id": "g07",
+        "ok": false,
+        "error": "HTTP 400"
+      },
+      {
+        "id": "g08",
+        "ok": false,
+        "error": "HTTP 400"
+      },
+      {
+        "id": "g09",
+        "ok": false,
+        "error": "HTTP 400"
+      },
+      {
+        "id": "g10",
+        "ok": false,
+        "error": "HTTP 400"
+      },
+      {
+        "id": "g11",
+        "ok": false,
+        "error": "HTTP 400"
+      },
+      {
+        "id": "g12",
+        "ok": false,
+        "error": "HTTP 400"
+      },
+      {
+        "id": "g13",
+        "ok": false,
+        "error": "HTTP 400"
+      },
+      {
+        "id": "g14",
+        "ok": false,
+        "error": "HTTP 400"
+      },
+      {
+        "id": "g15",
+        "ok": false,
+        "error": "HTTP 400"
+      },
+      {
+        "id": "g16",
+        "ok": false,
+        "error": "HTTP 400"
+      },
+      {
+        "id": "g17",
+        "ok": false,
+        "error": "HTTP 400"
+      },
+      {
+        "id": "g18",
+        "ok": false,
+        "error": "HTTP 400"
+      },
+      {
+        "id": "g19",
+        "ok": false,
+        "error": "HTTP 400"
+      },
+      {
+        "id": "g20",
+        "ok": false,
+        "error": "HTTP 400"
+      }
+    ]
+  }
+]
