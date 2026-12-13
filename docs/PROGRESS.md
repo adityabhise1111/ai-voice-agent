@@ -1,7 +1,7 @@
 # Progress
 
 ## Current state
-Stage: S9 (WhatsApp Skill — Prepare, Commit, Verify) — in progress
+Stage: S10 (Integration, Hardening, POC Acceptance) — in progress
 Last updated: 2026-12-13   Contract version: 1.1.0 (frozen)   Tag(s): contracts-v1.1.0
 
 ## Stage checklist
@@ -16,7 +16,8 @@ Last updated: 2026-12-13   Contract version: 1.1.0 (frozen)   Tag(s): contracts-
 | S6 | done | `ruff`, `mypy` (38 files), `lint-imports` (8 kept), `pytest` (78 passed, 90.76% cov) | 2026-12-13 | `jarvis text` + provider swap green |
 | S7a | done (live mic pending owner) | `ruff`, `mypy` (45 files), `lint-imports` (8 kept), `pytest` (82 passed), `audio` synthetic WAV passed | 2026-12-13 | Out-of-process SAPI + `small.en` STT verified |
 | S8 | done | `ruff`, `mypy` (53 files), `lint-imports` (9 kept), `pytest` (85 passed), `browser_local` passed | 2026-12-13 | Real `agent-browser` on local mock site green |
-| S9 | in progress | — | 2026-12-13 | Started |
+| S9 | done (live self-chat pending owner QR) | `ruff`, `mypy` (60 files), `lint-imports` (10 kept), `pytest` (94 passed) | 2026-12-13 | Prepare, commit, verifier, duplicate guard green on fakes |
+| S10 | in progress | — | 2026-12-13 | Started |
 
 ## Validation status (mirror of RISKS §5)
 | Decision | V-task | Result | Report |

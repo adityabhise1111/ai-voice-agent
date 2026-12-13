@@ -127,11 +127,13 @@ def main() -> None:
             print(f"perf {label}: {timings[label]}")
 
         # 5. Batch test
-        batch_payload = json.dumps([
-            ["get", "url"],
-            ["snapshot", "-i", "-c"],
-            ["tab", "list"],
-        ])
+        batch_payload = json.dumps(
+            [
+                ["get", "url"],
+                ["snapshot", "-i", "-c"],
+                ["tab", "list"],
+            ]
+        )
         res_batch = subprocess.run(
             ["cmd", "/c", "npx", "agent-browser", "--session", "v12spike", "batch", "--json"],
             input=batch_payload,
@@ -141,7 +143,10 @@ def main() -> None:
             check=False,
         )
         (samples_dir / "batch.json").write_text(res_batch.stdout or res_batch.stderr, encoding="utf-8")
-        samples["batch"] = {"rc": res_batch.returncode, "sample": (res_batch.stdout or res_batch.stderr)[:300]}
+        samples["batch"] = {
+            "rc": res_batch.returncode,
+            "sample": (res_batch.stdout or res_batch.stderr)[:300],
+        }
 
         summary = {"timings": timings, "samples": samples}
         (samples_dir / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
