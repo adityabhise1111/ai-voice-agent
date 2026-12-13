@@ -297,6 +297,7 @@ class JarvisWebServer:
         self._busy = False
         self._loop = asyncio.new_event_loop()
         self._app: JarvisApp | None = None
+        self._audio: SoundDeviceAudioInput | None = None
         self._recorder: EnergyRecorder | None = None
         self._stt: FasterWhisperSTT | None = None
         self._earcon: WinsoundEarcon | None = None
@@ -352,6 +353,9 @@ class JarvisWebServer:
             self._busy = True
             self._active_token = tok
         try:
+            if self._audio is not None:
+                self._audio.mute()
+                self._audio.unmute()
             if self._earcon is not None:
                 self._earcon.play("listening")
             self.set_status("Listening...")
@@ -448,13 +452,15 @@ class JarvisWebServer:
         self.add_message("System", "Web UI ready. Loading local offline voice...")
         try:
             audio = SoundDeviceAudioInput(device=cfg.voice.mic_device or None)
-            recorder = EnergyRecorder(audio)
+            await audio.start()
+            recorder = EnergyRecorder(audio, speech_threshold=250.0)
             stt = FasterWhisperSTT(
                 model_size=cfg.voice.stt_model,
                 device=cfg.voice.stt_device,
                 compute_type=cfg.voice.stt_compute_type,
             )
             await asyncio.to_thread(stt.warm_up)
+            self._audio = audio
             self._recorder = recorder
             self._stt = stt
             self._earcon = WinsoundEarcon()

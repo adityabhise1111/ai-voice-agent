@@ -346,7 +346,8 @@ class JarvisDesktopUI:
         try:
             self.post_status("Loading voice...")
             audio = SoundDeviceAudioInput(device=cfg.voice.mic_device or None)
-            recorder = EnergyRecorder(audio)
+            await audio.start()
+            recorder = EnergyRecorder(audio, speech_threshold=250.0)
             stt = FasterWhisperSTT(
                 model_size=cfg.voice.stt_model,
                 device=cfg.voice.stt_device,
@@ -497,6 +498,9 @@ class JarvisDesktopUI:
         tok = RuntimeCancellationToken()
         self._active_token = tok
         try:
+            if self._audio is not None:
+                self._audio.mute()
+                self._audio.unmute()
             if self._earcon is not None:
                 self._earcon.play("listening")
             self.post_status("Listening...")
