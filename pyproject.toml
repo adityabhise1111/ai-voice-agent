@@ -84,4 +84,21 @@ type = "forbidden"
 source_modules = ["jarvis.contracts"]
 forbidden_modules = [
     "jarvis.config",
+    "jarvis.observability",
+    "jarvis.safety",
 ]
+
+[[tool.importlinter.contracts]]
+name = "Observability only imports contracts"
+type = "forbidden"
+source_modules = ["jarvis.observability"]
+forbidden_modules = [
+    "jarvis.config",
+    "jarvis.safety",
+]
+
+[[tool.importlinter.contracts]]
+name = "Safety only imports contracts, config, observability"
+type = "forbidden"
+source_modules = ["jarvis.safety"]
+forbidden_modules = []
