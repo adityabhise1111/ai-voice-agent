@@ -323,9 +323,7 @@ async def test_executor_commit_possible_and_rate_limit(tmp_path: Path) -> None:
     )
 
     async def commit_err(args: dict[str, Any], ctx: ExecutionContext) -> ToolOutput:
-        raise JarvisError(
-            ErrorCode.TIMEOUT, "CDP dropped after send", details={"commit_possible": True}
-        )
+        raise JarvisError(ErrorCode.TIMEOUT, "CDP dropped after send", details={"commit_possible": True})
 
     reg.register(
         ToolSpec(

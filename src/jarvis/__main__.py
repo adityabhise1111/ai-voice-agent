@@ -69,6 +69,10 @@ def _cmd_stop() -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    import asyncio
+
+    from jarvis.app import run_text_mode
+
     parser = build_parser()
     args = parser.parse_args(argv)
 
@@ -76,6 +80,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_doctor(args.config)
     if args.command == "stop":
         return _cmd_stop()
+    if args.command == "text":
+        return asyncio.run(run_text_mode(args.config, console_only=True))
 
     print(f"'{args.command}' is not implemented in this stage.")
     return 0

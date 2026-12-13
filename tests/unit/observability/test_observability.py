@@ -13,12 +13,14 @@ from jarvis.observability import AuditWriter, Redactor, setup_logging
 def test_redactor_patterns_and_false_positives() -> None:
     r = Redactor()
     canary = "sk-ant-canary1234567890abcdef"
-    out = r.redact({
-        "msg": f"Bearer {canary} Authorization: secret_tok_99999",
-        "nested": [{"cookie": "session=abc123456789"}],
-        "person": "Aditya Bhise",
-        "ordinary": "Can we meet at 2 PM?",
-    })
+    out = r.redact(
+        {
+            "msg": f"Bearer {canary} Authorization: secret_tok_99999",
+            "nested": [{"cookie": "session=abc123456789"}],
+            "person": "Aditya Bhise",
+            "ordinary": "Can we meet at 2 PM?",
+        }
+    )
     assert canary not in json.dumps(out)
     assert out["nested"][0]["cookie"] == "[REDACTED]"
     assert out["person"] == "Aditya Bhise"
@@ -29,7 +31,7 @@ def test_redactor_patterns_and_false_positives() -> None:
 def test_audit_writer_seq_redaction_and_newline_injection(tmp_path: Path) -> None:
     audit_path = tmp_path / "audit.jsonl"
     writer = AuditWriter(audit_path, run_id="run_1", log_message_bodies=False)
-    e1 = writer.write("transcript", {"text": "line1\n{\"fake\":true}", "api_key": "sk-1234567890abcdef"})
+    e1 = writer.write("transcript", {"text": 'line1\n{"fake":true}', "api_key": "sk-1234567890abcdef"})
     e2 = writer.write("approval_request", {"exact_content": "Secret body text"})
     assert e1.seq == 1
     assert e2.seq == 2

@@ -87,5 +87,6 @@ class ProviderCapabilities(BaseModel):
 @runtime_checkable
 class LLMProvider(Protocol):
     name: str
+
     def capabilities(self) -> ProviderCapabilities: ...
     async def chat(self, req: LLMRequest, *, token: CancellationToken) -> LLMResponse: ...

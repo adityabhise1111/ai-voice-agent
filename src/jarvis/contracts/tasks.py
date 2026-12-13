@@ -1,13 +1,13 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Literal, Protocol, runtime_checkable
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from jarvis.contracts.common import Outcome
 from jarvis.contracts.safety import CancellationToken
-from jarvis.contracts.voice import Transcript
+from jarvis.contracts.voice import OwnerChannel, Transcript
 
 if TYPE_CHECKING:
     from jarvis.contracts.tools import ToolResult
@@ -42,3 +42,8 @@ class TaskResult(BaseModel):
     outcome: Outcome
     spoken_summary: str
     tool_results: list[ToolResult] = Field(default_factory=list)
+
+
+@runtime_checkable
+class Orchestrator(Protocol):
+    async def handle(self, req: UserRequest, ctx: TaskContext, owner: OwnerChannel) -> TaskResult: ...

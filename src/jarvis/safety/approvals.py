@@ -21,35 +21,41 @@ from jarvis.contracts import (
 
 MatchClass = Literal["APPROVED", "DENIED", "EDIT_REQUESTED", "UNCLEAR"]
 
-_AFFIRMATIVE = frozenset({
-    "yes",
-    "yeah",
-    "yep",
-    "send",
-    "send it",
-    "confirm",
-    "go ahead",
-    "do it",
-    "okay send it",
-    "yes send it",
-})
+_AFFIRMATIVE = frozenset(
+    {
+        "yes",
+        "yeah",
+        "yep",
+        "send",
+        "send it",
+        "confirm",
+        "go ahead",
+        "do it",
+        "okay send it",
+        "yes send it",
+    }
+)
 
-_NEGATIVE = frozenset({
-    "no",
-    "nope",
-    "cancel",
-    "stop",
-    "dont",
-    "do not",
-    "never mind",
-    "abort",
-})
+_NEGATIVE = frozenset(
+    {
+        "no",
+        "nope",
+        "cancel",
+        "stop",
+        "dont",
+        "do not",
+        "never mind",
+        "abort",
+    }
+)
 
-_EDIT = frozenset({
-    "change",
-    "edit",
-    "rewrite",
-})
+_EDIT = frozenset(
+    {
+        "change",
+        "edit",
+        "rewrite",
+    }
+)
 
 _PUNCT_TABLE = str.maketrans("", "", string.punctuation)
 
@@ -89,8 +95,7 @@ def build_approval_request(
         recipient_detail = str(recipient_detail)
 
     spoken_prompt = (
-        f"Send WhatsApp message to {pending.recipient_display}: "
-        f"\"{pending.content}\". Shall I send it?"
+        f'Send WhatsApp message to {pending.recipient_display}: "{pending.content}". Shall I send it?'
     )
     return ApprovalRequest(
         approval_id=new_id(),

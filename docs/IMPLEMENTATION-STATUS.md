@@ -52,10 +52,10 @@ Next Task: S0.2 — V-00 Environment Inventory & Dependency Check
 
 ## Phase 3 — Brain: LLM Provider & Orchestrator
 - [x] S5 LLM provider layer (`ADR-0001`, `openai_compat.py`, `normalizers.py`, `factory.py`, `prompts.py`, fixtures, `llm_live` smoke)
-- [~] S6 Orchestrator, spoken templates, text mode (`spoken_templates.py`, `orchestrator.py`, `owner_console.py`, `app.py`, `jarvis text`)
+- [x] S6 Orchestrator, spoken templates, text mode (`spoken_templates.py`, `orchestrator.py`, `owner_console.py`, `app.py`, `jarvis text`)
 
 ## Phase 2 — Voice Interface
-- [ ] S7a PTT path (`audio_input`, `ptt`, `recorder`, `stt_faster_whisper`, `tts_sapi`, `earcons`, `session`)
+- [~] S7a PTT path (`audio_input`, `ptt`, `recorder`, `stt_faster_whisper`, `tts_sapi`, `earcons`, `session`)
 - [ ] S7b Wake word (conditional on V-08)
 
 ## Phase 4 & 5 — Browser Adapter & WhatsApp Skill

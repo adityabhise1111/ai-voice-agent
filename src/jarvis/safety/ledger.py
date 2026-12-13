@@ -22,12 +22,14 @@ from jarvis.contracts import (
 
 logger = logging.getLogger(__name__)
 
-_BLOCKING_STATES = frozenset({
-    LedgerState.EXECUTING,
-    LedgerState.COMMITTED_UNVERIFIED,
-    LedgerState.VERIFIED,
-    LedgerState.INCONCLUSIVE,
-})
+_BLOCKING_STATES = frozenset(
+    {
+        LedgerState.EXECUTING,
+        LedgerState.COMMITTED_UNVERIFIED,
+        LedgerState.VERIFIED,
+        LedgerState.INCONCLUSIVE,
+    }
+)
 
 _RETENTION_DAYS = 90
 

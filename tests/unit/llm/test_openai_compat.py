@@ -22,9 +22,7 @@ from jarvis.llm import OpenAICompatProvider, capabilities_for_base_url, normaliz
 
 @pytest.mark.unit
 async def test_openai_compat_tool_call_and_malformed_json() -> None:
-    fixture = json.loads(
-        Path("tests/fixtures/llm/openrouter_tool_call.json").read_text(encoding="utf-8")
-    )
+    fixture = json.loads(Path("tests/fixtures/llm/openrouter_tool_call.json").read_text(encoding="utf-8"))
 
     def handler(request: httpx.Request) -> httpx.Response:
         assert request.headers["Authorization"] == "Bearer sk-secret-12345"

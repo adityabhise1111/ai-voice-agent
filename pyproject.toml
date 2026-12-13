@@ -129,4 +129,34 @@ source_modules = ["jarvis.llm"]
 forbidden_modules = [
     "jarvis.safety",
     "jarvis.tools",
+    "jarvis.agent",
+    "jarvis.voice",
+]
+
+[[tool.importlinter.contracts]]
+name = "Agent and Voice never import each other"
+type = "independence"
+modules = [
+    "jarvis.agent",
+    "jarvis.voice",
+]
+
+[[tool.importlinter.contracts]]
+name = "Agent only imports contracts, config, tools, llm"
+type = "forbidden"
+source_modules = ["jarvis.agent"]
+forbidden_modules = [
+    "jarvis.safety",
+    "jarvis.voice",
+]
+
+[[tool.importlinter.contracts]]
+name = "Voice only imports contracts, config, observability"
+type = "forbidden"
+source_modules = ["jarvis.voice"]
+forbidden_modules = [
+    "jarvis.agent",
+    "jarvis.llm",
+    "jarvis.tools",
+    "jarvis.safety",
 ]

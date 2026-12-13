@@ -26,9 +26,7 @@ def llm_provider(request: pytest.FixtureRequest) -> LLMProvider:
                 )
             ]
         )
-    fixture = json.loads(
-        Path("tests/fixtures/llm/nvidia_text_reply.json").read_text(encoding="utf-8")
-    )
+    fixture = json.loads(Path("tests/fixtures/llm/nvidia_text_reply.json").read_text(encoding="utf-8"))
     return OpenAICompatProvider(
         base_url="https://integrate.api.nvidia.com/v1",
         api_key="test-key",

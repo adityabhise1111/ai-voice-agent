@@ -172,9 +172,7 @@ class OpenAICompatProvider(LLMProvider):
                 try:
                     loaded = json.loads(raw_args) if raw_args else {}
                     args_dict = (
-                        loaded
-                        if isinstance(loaded, dict)
-                        else {INVALID_JSON_ARG: str(raw_args)[:200]}
+                        loaded if isinstance(loaded, dict) else {INVALID_JSON_ARG: str(raw_args)[:200]}
                     )
                 except Exception:
                     args_dict = {INVALID_JSON_ARG: str(raw_args)[:200]}

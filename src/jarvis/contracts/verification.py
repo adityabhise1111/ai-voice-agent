@@ -39,6 +39,7 @@ class VerificationResult(BaseModel):
 @runtime_checkable
 class Verifier(Protocol):
     name: str
+
     async def verify(
         self, pending: PendingAction, pre: dict[str, Any], ctx: ExecutionContext
     ) -> VerificationResult: ...

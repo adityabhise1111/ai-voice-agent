@@ -167,9 +167,7 @@ class FakeBrowserAdapter(BrowserAdapter):
                 continue
             if loc.name is not None and ref_info.name != loc.name:
                 continue
-            if loc.name_regex is not None and not re.search(
-                loc.name_regex, ref_info.name or ""
-            ):
+            if loc.name_regex is not None and not re.search(loc.name_regex, ref_info.name or ""):
                 continue
             matches.append(ref_info)
         if loc.nth is not None:
@@ -239,9 +237,7 @@ class FakeBrowserAdapter(BrowserAdapter):
             return st.texts.get(ref.ref, ref.value or ref.name or "")
         return st.snapshot_text
 
-    async def screenshot(
-        self, path: str, *, full_page: bool = False, scope: str | None = None
-    ) -> str:
+    async def screenshot(self, path: str, *, full_page: bool = False, scope: str | None = None) -> str:
         self._ensure_connected()
         self.actions.append(("screenshot", {"path": path}))
         return path

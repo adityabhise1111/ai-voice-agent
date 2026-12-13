@@ -109,9 +109,7 @@ class JarvisConfig(BaseModel):
         """Read a secret from the process environment without ever echoing its value."""
         value = os.environ.get(env_name, "").strip()
         if not value:
-            raise KeyError(
-                f"Required environment variable '{env_name}' is not set or empty."
-            )
+            raise KeyError(f"Required environment variable '{env_name}' is not set or empty.")
         return value
 
 
