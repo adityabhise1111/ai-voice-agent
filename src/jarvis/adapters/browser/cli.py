@@ -93,7 +93,7 @@ class CommandRunner:
         timeout_s: float = 20.0,
         runner: ProcessRunner | None = None,
     ) -> None:
-        self._binary = binary or resolve_agent_browser_bin()
+        self._binary: str | None = binary
         self._session = session
         self._timeout_s = timeout_s
         self._runner: ProcessRunner = runner or SubprocessRunner()
@@ -106,6 +106,8 @@ class CommandRunner:
     ) -> tuple[dict[str, Any], float]:
         if token is not None:
             token.raise_if_cancelled()
+        if self._binary is None:
+            self._binary = resolve_agent_browser_bin()
         cmd = [self._binary, "--session", self._session, *subargs, "--json"]
         t0 = time.perf_counter()
         res = await self._runner.run(cmd, timeout_s=self._timeout_s, token=token)

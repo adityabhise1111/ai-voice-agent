@@ -600,20 +600,25 @@ class JarvisWebServer:
             self.set_status("Ready")
 
     async def _init_app(self) -> None:
-        cfg_target = (
-            self._config_path
-            if self._config_path.exists()
-            else Path("config/config.example.toml")
-        )
-        cfg = load_config(cfg_target)
-        app = JarvisApp(cfg, console_only=True)
-        app.owner = _WebOwnerChannel(self)
-        app.audit.add_listener(self._on_audit_event)
-        app.audit.write("startup", {"mode": "web", "model": cfg.llm.model, "port": self.port})
-        await app.kill_switch.start()
-        self._app = app
-        self.set_status(f"Ready ({cfg.llm.model.split('/')[-1]})")
-        self.add_message("System", "Web UI ready. Loading local offline voice...")
+        try:
+            cfg_target = (
+                self._config_path
+                if self._config_path.exists()
+                else Path("config/config.example.toml")
+            )
+            cfg = load_config(cfg_target)
+            app = JarvisApp(cfg, console_only=True)
+            app.owner = _WebOwnerChannel(self)
+            app.audit.add_listener(self._on_audit_event)
+            app.audit.write("startup", {"mode": "web", "model": cfg.llm.model, "port": self.port})
+            await app.kill_switch.start()
+            self._app = app
+            self.set_status(f"Ready ({cfg.llm.model.split('/')[-1]})")
+            self.add_message("System", "Web UI ready. Loading local offline voice...")
+        except Exception as exc:
+            self.set_status("Startup Error")
+            self.add_message("System", f"Startup error: {exc}")
+            return
         try:
             audio = SoundDeviceAudioInput(device=cfg.voice.mic_device or None)
             await audio.start()
