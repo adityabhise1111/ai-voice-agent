@@ -91,10 +91,6 @@ def _cmd_stop() -> int:
 def main(argv: list[str] | None = None) -> int:
     import asyncio
 
-    from jarvis.app import run_text_mode, run_voice_mode
-    from jarvis.ui import run_ui_mode
-    from jarvis.web import run_web_mode
-
     parser = build_parser()
     args = parser.parse_args(argv)
 
@@ -103,16 +99,24 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "stop":
         return _cmd_stop()
     if args.command == "ui":
+        from jarvis.ui import run_ui_mode
+
         return run_ui_mode(args.config, console_only=True)
     if args.command == "web":
+        from jarvis.web import run_web_mode
+
         return run_web_mode(args.config, host=args.host, port=args.port)
     if args.command == "text":
+        from jarvis.app import run_text_mode
+
         try:
             return asyncio.run(run_text_mode(args.config, console_only=True))
         except KeyboardInterrupt:
             print("\nStopped.")
             return 0
     if args.command == "run":
+        from jarvis.app import run_voice_mode
+
         try:
             return asyncio.run(run_voice_mode(args.config, console_only=args.console_only))
         except KeyboardInterrupt:
