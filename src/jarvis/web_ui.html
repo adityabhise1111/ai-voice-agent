@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Jarvis — Personal AI Voice Assistant</title>
+  <style>
+    :root {
+      --bg: #060913;
+      --bg-glow-1: rgba(56, 189, 248, 0.13);
+      --bg-glow-2: rgba(99, 102, 241, 0.13);
+      --panel: rgba(15, 23, 42, 0.78);
+      --card: rgba(30, 41, 59, 0.72);
+      --user-bg: linear-gradient(135deg, #0284c7, #2563eb);
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #10b981;
+      --red: #ef4444;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 15% 10%, var(--bg-glow-1), transparent 42%),
+        radial-gradient(circle at 85% 90%, var(--bg-glow-2), transparent 45%),
+        var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 14px 22px;
+      background: var(--panel);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      z-index: 10;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .orb {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #7dd3fc, #2563eb 65%, #1e1b4b);
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.45);
+      flex-shrink: 0;
+    }
+    .brand-text h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: 0.08em; }
+    .brand-text span { font-size: 11px; color: var(--muted); display: block; margin-top: 1px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12px; font-weight: 600; padding: 5px 12px; border-radius: 999px;
+      background: rgba(30, 58, 138, 0.55); border: 1px solid rgba(96, 165, 250, 0.3);
+      color: #bfdbfe;
+    }
+    .pill-dot {
+      width: 7px; height: 7px; border-radius: 50%; background: #34d399;
+      box-shadow: 0 0 8px #34d399;
+    }
+    .controls { display: flex; align-items: center; gap: 10px; }
+    .toggle-pill {
+      display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px;
+      border-radius: 999px; background: rgba(30, 41, 59, 0.7);
+      border: 1px solid var(--border); font-size: 12.5px; color: var(--muted); cursor: pointer;
+      user-select: none;
+    }
+    .toggle-pill input { accent-color: var(--accent); cursor: pointer; margin: 0; }
+    button {
+      border: 0; border-radius: 10px; padding: 9px 15px; font-weight: 600; cursor: pointer;
+      font-size: 13.5px; color: #fff; transition: transform .12s, opacity .15s, box-shadow .15s;
+      display: inline-flex; align-items: center; gap: 7px;
+    }
+    button:hover:not(:disabled) { transform: translateY(-1px); }
+    button:active:not(:disabled) { transform: translateY(0); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-stop {
+      background: rgba(185, 28, 28, 0.25); border: 1px solid rgba(248, 113, 113, 0.35);
+      color: #fecaca; padding: 7px 12px; font-size: 12.5px;
+    }
+    .btn-stop:hover:not(:disabled) { background: rgba(185, 28, 28, 0.45); }
+    main {
+      flex: 1; overflow-y: auto; padding: 24px 18px;
+      display: flex; flex-direction: column; gap: 14px;
+      max-width: 920px; width: 100%; margin: 0 auto;
+    }
+    main::-webkit-scrollbar { width: 6px; }
+    main::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 99px; }
+    .welcome {
+      margin: auto; text-align: center; max-width: 560px; padding: 28px 24px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 18px;
+      backdrop-filter: blur(12px); box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
+    }
+    .welcome h2 { margin: 0 0 8px; font-size: 20px; font-weight: 700; }
+    .welcome p { margin: 0 0 18px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+    .chip {
+      background: rgba(15, 23, 42, 0.75); border: 1px solid var(--border); color: #e2e8f0;
+      padding: 8px 13px; border-radius: 999px; font-size: 12.5px; font-weight: 500;
+    }
+    .chip:hover { border-color: var(--accent); color: #fff; }
+    .row { display: flex; gap: 10px; align-items: flex-end; animation: fadeUp .18s ease-out; }
+    .row.You { justify-content: flex-end; }
+    .row.Jarvis { justify-content: flex-start; }
+    .row.System { justify-content: center; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .avatar {
+      width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 700;
+    }
+    .avatar.Jarvis {
+      background: linear-gradient(135deg, #0ea5e9, #6366f1); color: #fff;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.3);
+    }
+    .avatar.You { background: #1e293b; border: 1px solid var(--border); color: #93c5fd; }
+    .msg {
+      padding: 12px 16px; border-radius: 16px; line-height: 1.55;
+      white-space: pre-wrap; max-width: 78%; font-size: 14.5px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+    }
+    .row.You .msg { background: var(--user-bg); border-bottom-right-radius: 4px; color: #fff; }
+    .row.Jarvis .msg {
+      background: var(--card); border: 1px solid var(--border);
+      border-bottom-left-radius: 4px; backdrop-filter: blur(10px);
+    }
+    .row.System .msg {
+      background: rgba(245, 158, 11, 0.08); border: 1px dashed rgba(245, 158, 11, 0.35);
+      color: #fcd34d; font-size: 13px; border-radius: 12px; max-width: 85%;
+    }
+    .meta {
+      margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(148, 163, 184, 0.14);
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      font-size: 12px; color: var(--muted);
+    }
+    .link-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 11px; border-radius: 999px;
+      background: rgba(56, 189, 248, 0.18); border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #7dd3fc; font-weight: 600; text-decoration: none;
+    }
+    .link-pill:hover { background: rgba(56, 189, 248, 0.3); color: #fff; }
+    .time-badge {
+      padding: 3px 9px; border-radius: 999px;
+      background: rgba(15, 23, 42, 0.65); border: 1px solid var(--border);
+      font-size: 11.5px;
+    }
+    #thinkingBar {
+      display: none; padding: 8px 22px; background: rgba(15, 23, 42, 0.9);
+      border-top: 1px solid var(--border); font-size: 12.5px; color: #93c5fd;
+      font-family: ui-monospace, Consolas, monospace;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    #thinkingBar.show { display: flex; align-items: center; gap: 8px; }
+    .pulse {
+      width: 8px; height: 8px; border-radius: 50%; background: var(--accent);
+      animation: pulse 1s infinite ease-in-out; flex-shrink: 0;
+    }
+    @keyframes pulse { 0%,100% { opacity: 0.35; } 50% { opacity: 1; } }
+    #approvalBar {
+      display: none; align-items: center; justify-content: center; gap: 10px;
+      padding: 10px 18px; background: rgba(120, 53, 15, 0.32);
+      border-top: 1px solid rgba(245, 158, 11, 0.45); backdrop-filter: blur(10px);
+    }
+    #approvalBar.show { display: flex; }
+    .btn-approve { background: #059669; }
+    .btn-deny { background: #dc2626; }
+    .btn-edit { background: #475569; }
+    .composer-wrap {
+      padding: 12px 18px 16px; background: var(--panel);
+      backdrop-filter: blur(14px); border-top: 1px solid var(--border);
+    }
+    .composer {
+      max-width: 920px; margin: 0 auto; display: flex; align-items: center; gap: 10px;
+      background: rgba(15, 23, 42, 0.9); border: 1px solid var(--border);
+      border-radius: 14px; padding: 6px 8px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+    }
+    .composer:focus-within { border-color: rgba(56, 189, 248, 0.6); }
+    .btn-speak {
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      padding: 9px 14px; border-radius: 10px;
+    }
+    .btn-speak.listening {
+      background: linear-gradient(135deg, #dc2626, #e11d48);
+      box-shadow: 0 0 14px rgba(239, 68, 68, 0.55);
+    }
+    .btn-send {
+      background: linear-gradient(135deg, #10b981, #059669); color: #fff;
+      padding: 9px 16px; border-radius: 10px;
+    }
+    input[type="text"] {
+      flex: 1; background: transparent; color: var(--text); border: 0;
+      padding: 8px 6px; font-size: 14.5px; outline: none;
+    }
+    input[type="text"]::placeholder { color: #64748b; }
+    @media (max-width: 640px) {
+      .brand-text span { display: none; }
+      .msg { max-width: 90%; }
+      header { padding: 10px 14px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="orb"></div>
+      <div class="brand-text">
+        <h1>JARVIS</h1>
+        <span>Personal AI Voice &amp; Browser Agent</span>
+      </div>
+      <span id="statusPill" class="pill"><span class="pill-dot"></span><span id="statusText">Ready</span></span>
+    </div>
+    <div class="controls">
+      <label class="toggle-pill"><input type="checkbox" id="ttsToggle" checked /> Voice Output</label>
+      <button class="btn-stop" id="stopBtn" title="Stop current action">Stop</button>
+    </div>
+  </header>
+
+  <main id="chat">
+    <div id="welcomeCard" class="welcome">
+      <h2>How can I help you today?</h2>
+      <p>Type a request or click <strong>Speak</strong>. Every tab starts fresh.</p>
+      <div class="chips">
+        <button class="chip" onclick="usePrompt('Hi Jarvis, what can you do?')">What can you do?</button>
+        <button class="chip" onclick="usePrompt('Search Google for WWE')">Search Google</button>
+        <button class="chip" onclick="usePrompt('Search adidas shoes under 3000 on Amazon')">Amazon Search</button>
+      </div>
+    </div>
+  </main>
+
+  <div id="thinkingBar"><span class="pulse"></span><span id="thinkingText"></span></div>
+
+  <div id="approvalBar">
+    <span style="color:#fde68a;font-weight:600;font-size:13px;">Approval required:</span>
+    <button class="btn-approve" onclick="sendApproval('yes')">Approve (Yes)</button>
+    <button class="btn-deny" onclick="sendApproval('no')">Deny (No)</button>
+    <button class="btn-edit" onclick="sendApproval('change')">Edit</button>
+  </div>
+
+  <div class="composer-wrap">
+    <div class="composer">
+      <button class="btn-speak" id="speakBtn">Speak</button>
+      <input type="text" id="textInput" placeholder="Message Jarvis or click Speak..." autocomplete="off" />
+      <button class="btn-send" id="sendBtn">Send</button>
+    </div>
+  </div>
+
+  <script>
+    const chatEl = document.getElementById("chat");
+    const welcomeEl = document.getElementById("welcomeCard");
+    const statusText = document.getElementById("statusText");
+    const thinkingBar = document.getElementById("thinkingBar");
+    const thinkingText = document.getElementById("thinkingText");
+    const approvalBar = document.getElementById("approvalBar");
+    const textInput = document.getElementById("textInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const speakBtn = document.getElementById("speakBtn");
+    const stopBtn = document.getElementById("stopBtn");
+    const ttsToggle = document.getElementById("ttsToggle");
+
+    const tabId = (window.crypto && crypto.randomUUID)
+      ? crypto.randomUUID()
+      : (String(Date.now()) + "-" + Math.random().toString(36).slice(2));
+    let lastMsgId = 0;
+    let awaitingApproval = false;
+    let localVoiceReady = false;
+
+    function speakText(text) {
+      if (!ttsToggle.checked || !("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.rate = 1.05;
+      window.speechSynthesis.speak(u);
+    }
+
+    function usePrompt(p) {
+      textInput.value = p;
+      textInput.focus();
+    }
+
+    function appendMsg(m) {
+      if (welcomeEl) welcomeEl.style.display = "none";
+      const speaker = m.speaker;
+      const row = document.createElement("div");
+      row.className = "row " + speaker;
+      if (speaker === "Jarvis" || speaker === "You") {
+        const av = document.createElement("div");
+        av.className = "avatar " + speaker;
+        av.textContent = speaker === "Jarvis" ? "J" : "Y";
+        if (speaker === "Jarvis") row.appendChild(av);
+        const div = document.createElement("div");
+        div.className = "msg";
+        const body = document.createElement("div");
+        body.textContent = m.text;
+        div.appendChild(body);
+        if ((m.links && m.links.length) || (m.elapsed_s !== undefined && m.elapsed_s !== null)) {
+          const meta = document.createElement("div");
+          meta.className = "meta";
+          if (m.links && m.links.length) {
+            const prefix = document.createElement("span");
+            prefix.textContent = "Task done — see it here:";
+            meta.appendChild(prefix);
+            for (const lk of m.links) {
+              const a = document.createElement("a");
+              a.className = "link-pill";
+              a.href = lk.url;
+              a.target = "_blank";
+              a.rel = "noopener noreferrer";
+              a.textContent = lk.label + " ↗";
+              meta.appendChild(a);
+            }
+          }
+          if (m.elapsed_s !== undefined && m.elapsed_s !== null) {
+            const tb = document.createElement("span");
+            tb.className = "time-badge";
+            tb.textContent = "Took " + m.elapsed_s + "s";
+            meta.appendChild(tb);
+          }
+          div.appendChild(meta);
+        }
+        row.appendChild(div);
+        if (speaker === "You") row.appendChild(av);
+      } else {
+        const div = document.createElement("div");
+        div.className = "msg";
+        div.textContent = m.text;
+        row.appendChild(div);
+      }
+      chatEl.appendChild(row);
+      chatEl.scrollTop = chatEl.scrollHeight;
+    }
+
+    async function pollState() {
+      try {
+        const res = await fetch(
+          "/api/state?session=" + encodeURIComponent(tabId) + "&since=" + lastMsgId
+        );
+        const data = await res.json();
+        statusText.textContent = data.status;
+        awaitingApproval = data.awaiting_approval;
+        localVoiceReady = Boolean(data.local_voice);
+        approvalBar.classList.toggle("show", awaitingApproval);
+        if (data.thinking_line) {
+          thinkingText.textContent = data.thinking_line;
+          thinkingBar.classList.add("show");
+        } else {
+          thinkingBar.classList.remove("show");
+        }
+        for (const m of data.messages) {
+          lastMsgId = Math.max(lastMsgId, m.id);
+          appendMsg(m);
+          if (m.speaker === "Jarvis") speakText(m.text);
+        }
+      } catch (e) {}
+    }
+    setInterval(pollState, 350);
+    pollState();
+
+    async function sendText(text) {
+      const clean = text.trim();
+      if (!clean) return;
+      if (awaitingApproval) {
+        await sendApproval(clean);
+        return;
+      }
+      await fetch("/api/chat", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({session: tabId, text: clean})
+      });
+    }
+
+    async function sendApproval(decision) {
+      await fetch("/api/approve", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({session: tabId, text: decision})
+      });
+    }
+
+    sendBtn.onclick = () => { sendText(textInput.value); textInput.value = ""; };
+    textInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { sendText(textInput.value); textInput.value = ""; }
+    });
+    stopBtn.onclick = async () => {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      await fetch("/api/stop", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({session: tabId})
+      });
+    };
+
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let browserRec = null;
+    if (SpeechRec) {
+      browserRec = new SpeechRec();
+      browserRec.lang = "en-US";
+      browserRec.interimResults = false;
+      browserRec.onstart = () => {
+        speakBtn.classList.add("listening"); speakBtn.textContent = "Listening...";
+      };
+      browserRec.onend = () => { speakBtn.classList.remove("listening"); speakBtn.textContent = "Speak"; };
+      browserRec.onresult = (e) => {
+        const transcript = e.results[0][0].transcript;
+        if (transcript) sendText(transcript);
+      };
+      browserRec.onerror = (e) => {
+        appendMsg({
+          speaker: "System",
+          text: "Browser voice error (" + e.error + "). Using local mic if available."
+        });
+      };
+    }
+
+    speakBtn.onclick = async () => {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      if (localVoiceReady) {
+        speakBtn.classList.add("listening");
+        speakBtn.textContent = "Listening...";
+        try {
+          await fetch("/api/voice", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({session: tabId})
+          });
+        } finally {
+          speakBtn.classList.remove("listening");
+          speakBtn.textContent = "Speak";
+        }
+        return;
+      }
+      if (browserRec) {
+        browserRec.start();
+      } else {
+        appendMsg({
+          speaker: "System",
+          text: "Voice input is still loading or unavailable in this browser."
+        });
+      }
+    };
+  </script>
+</body>
+</html>
