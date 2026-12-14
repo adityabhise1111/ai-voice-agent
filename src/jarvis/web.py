@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import json
 import threading
+import time
 from datetime import UTC, datetime
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -11,6 +12,7 @@ from typing import Any
 
 from jarvis.app import JarvisApp, load_config
 from jarvis.contracts import (
+    AuditEvent,
     CancellationToken,
     ErrorCode,
     JarvisError,
@@ -83,6 +85,24 @@ _HTML_PAGE = """<!doctype html>
     .sender {
       font-size: 11px; font-weight: 700; text-transform: uppercase; opacity: 0.75; margin-bottom: 4px;
     }
+    .meta {
+      margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      font-size: 12px; color: var(--muted);
+    }
+    .link-pill {
+      display: inline-block; padding: 4px 10px; border-radius: 999px;
+      background: #0ea5e9; color: #082f49; font-weight: 700; text-decoration: none;
+    }
+    .link-pill:hover { opacity: 0.9; }
+    .time-badge {
+      padding: 2px 8px; border-radius: 999px; background: #0f172a; border: 1px solid var(--border);
+    }
+    #thinkingBar {
+      display: none; padding: 6px 18px; background: #0f172a; border-top: 1px solid var(--border);
+      font-size: 12px; color: #93c5fd; font-family: ui-monospace, Consolas, monospace;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    #thinkingBar.show { display: block; }
     #approvalBar {
       display: none; align-items: center; gap: 10px; padding: 10px 18px;
       background: #1e293b; border-top: 1px solid var(--amber);
@@ -113,6 +133,8 @@ _HTML_PAGE = """<!doctype html>
 
   <main id="chat"></main>
 
+  <div id="thinkingBar"></div>
+
   <div id="approvalBar">
     <span style="color:#fde68a;font-weight:600;font-size:13px;">Approval required:</span>
     <button class="btn-approve" onclick="sendApproval('yes')">Approve (Yes)</button>
@@ -129,6 +151,7 @@ _HTML_PAGE = """<!doctype html>
   <script>
     const chatEl = document.getElementById("chat");
     const statusEl = document.getElementById("statusPill");
+    const thinkingBar = document.getElementById("thinkingBar");
     const approvalBar = document.getElementById("approvalBar");
     const textInput = document.getElementById("textInput");
     const sendBtn = document.getElementById("sendBtn");
@@ -148,7 +171,9 @@ _HTML_PAGE = """<!doctype html>
       window.speechSynthesis.speak(u);
     }
 
-    function appendMsg(speaker, text) {
+    function appendMsg(m) {
+      const speaker = m.speaker;
+      const text = m.text;
       const div = document.createElement("div");
       div.className = "msg " + speaker;
       const s = document.createElement("div");
@@ -158,6 +183,31 @@ _HTML_PAGE = """<!doctype html>
       b.textContent = text;
       div.appendChild(s);
       div.appendChild(b);
+      if ((m.links && m.links.length) || m.elapsed_s !== undefined && m.elapsed_s !== null) {
+        const meta = document.createElement("div");
+        meta.className = "meta";
+        if (m.links && m.links.length) {
+          const prefix = document.createElement("span");
+          prefix.textContent = "Task done — see it here:";
+          meta.appendChild(prefix);
+          for (const lk of m.links) {
+            const a = document.createElement("a");
+            a.className = "link-pill";
+            a.href = lk.url;
+            a.target = "_blank";
+            a.rel = "noopener noreferrer";
+            a.textContent = lk.label;
+            meta.appendChild(a);
+          }
+        }
+        if (m.elapsed_s !== undefined && m.elapsed_s !== null) {
+          const tb = document.createElement("span");
+          tb.className = "time-badge";
+          tb.textContent = "Took " + m.elapsed_s + "s";
+          meta.appendChild(tb);
+        }
+        div.appendChild(meta);
+      }
       chatEl.appendChild(div);
       chatEl.scrollTop = chatEl.scrollHeight;
     }
@@ -170,9 +220,15 @@ _HTML_PAGE = """<!doctype html>
         awaitingApproval = data.awaiting_approval;
         localVoiceReady = Boolean(data.local_voice);
         approvalBar.classList.toggle("show", awaitingApproval);
+        if (data.thinking_line) {
+          thinkingBar.textContent = "▸ " + data.thinking_line;
+          thinkingBar.classList.add("show");
+        } else {
+          thinkingBar.classList.remove("show");
+        }
         for (const m of data.messages) {
           lastMsgId = Math.max(lastMsgId, m.id);
-          appendMsg(m.speaker, m.text);
+          appendMsg(m);
           if (m.speaker === "Jarvis") speakText(m.text);
         }
       } catch (e) {}
@@ -226,7 +282,10 @@ _HTML_PAGE = """<!doctype html>
         if (transcript) sendText(transcript);
       };
       browserRec.onerror = (e) => {
-        appendMsg("System", "Browser voice error (" + e.error + "). Using local mic if available.");
+        appendMsg({
+          speaker: "System",
+          text: "Browser voice error (" + e.error + "). Using local mic if available."
+        });
       };
     }
 
@@ -246,7 +305,7 @@ _HTML_PAGE = """<!doctype html>
       if (browserRec) {
         browserRec.start();
       } else {
-        appendMsg("System", "Voice input is still loading or unavailable in this browser.");
+        appendMsg({speaker: "System", text: "Voice input is still loading or unavailable in this browser."});
       }
     };
   </script>
@@ -302,15 +361,34 @@ class JarvisWebServer:
         self._stt: FasterWhisperSTT | None = None
         self._earcon: WinsoundEarcon | None = None
         self._local_voice_ready = False
+        self._thinking_line = ""
+        self._used_whatsapp = False
+        self._used_browser = False
 
-    def add_message(self, speaker: str, text: str) -> None:
+    def add_message(
+        self,
+        speaker: str,
+        text: str,
+        *,
+        links: list[dict[str, str]] | None = None,
+        elapsed_s: float | None = None,
+    ) -> None:
         with self._lock:
-            self._messages.append({"id": self._next_id, "speaker": speaker, "text": text})
+            msg: dict[str, Any] = {"id": self._next_id, "speaker": speaker, "text": text}
+            if links:
+                msg["links"] = links
+            if elapsed_s is not None:
+                msg["elapsed_s"] = elapsed_s
+            self._messages.append(msg)
             self._next_id += 1
 
     def set_status(self, status: str) -> None:
         with self._lock:
             self._status = status
+
+    def set_thinking(self, line: str) -> None:
+        with self._lock:
+            self._thinking_line = line
 
     def get_state(self, since: int) -> dict[str, Any]:
         with self._lock:
@@ -319,6 +397,7 @@ class JarvisWebServer:
                 "status": self._status,
                 "awaiting_approval": self._awaiting_approval,
                 "local_voice": self._local_voice_ready,
+                "thinking_line": self._thinking_line,
                 "messages": msgs,
             }
 
@@ -346,12 +425,83 @@ class JarvisWebServer:
             return
         asyncio.run_coroutine_threadsafe(self._run_voice(), self._loop)
 
+    def _on_audit_event(self, event: AuditEvent) -> None:
+        kind = event.kind
+        data = event.data
+        if kind == "llm_request":
+            mc = int(data.get("message_count") or 0)
+            self.set_thinking("Planning next step..." if mc > 3 else "Thinking...")
+        elif kind == "tool_call":
+            tool = str(data.get("tool") or "")
+            args = data.get("args") or {}
+            if tool.startswith("whatsapp_"):
+                self._used_whatsapp = True
+            elif tool.startswith("browser_"):
+                self._used_browser = True
+            if tool == "browser_search":
+                eng = args.get("engine", "google")
+                self.set_thinking(f"Searching {eng} for {args.get('query', '')!r}...")
+            elif tool == "browser_open":
+                self.set_thinking(f"Opening {str(args.get('url', ''))[:65]}...")
+            elif tool == "browser_snapshot":
+                self.set_thinking("Reading current page...")
+            elif tool == "browser_click":
+                target = args.get("name") or args.get("ref") or "element"
+                self.set_thinking(f"Clicking {target!r}...")
+            elif tool == "browser_fill":
+                self.set_thinking(f"Typing into {args.get('name', 'field')!r}...")
+            elif tool == "whatsapp_prepare_message":
+                self.set_thinking(f"Finding WhatsApp contact {args.get('contact_query', '')!r}...")
+            elif tool == "whatsapp_send_prepared":
+                self.set_thinking("Preparing to send WhatsApp message...")
+            elif tool == "whatsapp_cancel_prepared":
+                self.set_thinking("Cancelling prepared WhatsApp message...")
+            else:
+                self.set_thinking(f"Running {tool}...")
+        elif kind == "approval_request":
+            self.set_thinking("Waiting for your approval...")
+        elif kind == "error":
+            self.set_thinking(f"Recovering from {data.get('code', 'error')}...")
+
+    async def _collect_links(self, user_text: str, reply: str) -> list[dict[str, str]]:
+        links: list[dict[str, str]] = []
+        if self._used_whatsapp:
+            links.append({"label": "Open WhatsApp", "url": "https://web.whatsapp.com/"})
+        if self._used_browser and self._app is not None:
+            try:
+                if await self._app.browser_adapter.is_connected():
+                    cur_url = await self._app.browser_adapter.current_url()
+                    if cur_url:
+                        links.append({"label": "See it here", "url": cur_url})
+                        low_req = user_text.lower()
+                        low_rep = reply.lower()
+                        if "amazon." in cur_url and ("cart" in low_req or "cart" in low_rep):
+                            links.append(
+                                {
+                                    "label": "Open Amazon Cart",
+                                    "url": "https://www.amazon.in/gp/cart/view.html",
+                                }
+                            )
+                        elif "flipkart." in cur_url and ("cart" in low_req or "cart" in low_rep):
+                            links.append(
+                                {
+                                    "label": "Open Flipkart Cart",
+                                    "url": "https://www.flipkart.com/viewcart",
+                                }
+                            )
+            except Exception:
+                pass
+        return links
+
     async def _run_voice(self) -> None:
         assert self._app is not None and self._recorder is not None and self._stt is not None
         tok = RuntimeCancellationToken()
         if not self._awaiting_approval:
             self._busy = True
             self._active_token = tok
+            self._used_whatsapp = False
+            self._used_browser = False
+        t0 = time.perf_counter()
         try:
             if self._audio is not None:
                 self._audio.mute()
@@ -359,12 +509,14 @@ class JarvisWebServer:
             if self._earcon is not None:
                 self._earcon.play("listening")
             self.set_status("Listening...")
+            self.set_thinking("Listening to microphone...")
             rec = await self._recorder.record_utterance(
                 max_seconds=self._app.config.voice.max_utterance_seconds,
                 silence_end_ms=self._app.config.voice.silence_end_ms,
                 token=tok,
             )
             self.set_status("Transcribing...")
+            self.set_thinking("Transcribing speech...")
             stt_res = await self._stt.transcribe(rec, hints=self._app._stt_hints())
             text = stt_res.text.strip()
             if not text:
@@ -376,6 +528,7 @@ class JarvisWebServer:
                 return
             self.add_message("You", f"(voice) {text}")
             self.set_status("Thinking...")
+            t_req = time.perf_counter()
             req = UserRequest(
                 task_id=new_id(),
                 text=text,
@@ -383,14 +536,17 @@ class JarvisWebServer:
                 received_at=datetime.now(UTC),
             )
             reply = await self._app.handle_request(req, tok)
-            self.add_message("Jarvis", reply)
+            elapsed_s = round(time.perf_counter() - t_req, 1)
+            links = await self._collect_links(text, reply)
+            self.add_message("Jarvis", reply, links=links, elapsed_s=elapsed_s)
         except JarvisError as exc:
             if exc.code != ErrorCode.CANCELLED:
-                self.add_message("System", str(exc))
+                self.add_message("System", str(exc), elapsed_s=round(time.perf_counter() - t0, 1))
         finally:
             if not self._awaiting_approval:
                 self._active_token = None
                 self._busy = False
+                self.set_thinking("")
                 self.set_status("Ready")
 
     def submit_chat(self, text: str) -> None:
@@ -419,9 +575,13 @@ class JarvisWebServer:
     async def _run_chat(self, text: str) -> None:
         assert self._app is not None
         self._busy = True
+        self._used_whatsapp = False
+        self._used_browser = False
         tok = RuntimeCancellationToken()
         self._active_token = tok
         self.set_status("Thinking...")
+        self.set_thinking("Thinking...")
+        t0 = time.perf_counter()
         try:
             req = UserRequest(
                 task_id=new_id(),
@@ -430,10 +590,13 @@ class JarvisWebServer:
                 received_at=datetime.now(UTC),
             )
             reply = await self._app.handle_request(req, tok)
-            self.add_message("Jarvis", reply)
+            elapsed_s = round(time.perf_counter() - t0, 1)
+            links = await self._collect_links(text, reply)
+            self.add_message("Jarvis", reply, links=links, elapsed_s=elapsed_s)
         finally:
             self._active_token = None
             self._busy = False
+            self.set_thinking("")
             self.set_status("Ready")
 
     async def _init_app(self) -> None:
@@ -445,6 +608,7 @@ class JarvisWebServer:
         cfg = load_config(cfg_target)
         app = JarvisApp(cfg, console_only=True)
         app.owner = _WebOwnerChannel(self)
+        app.audit.add_listener(self._on_audit_event)
         app.audit.write("startup", {"mode": "web", "model": cfg.llm.model, "port": self.port})
         await app.kill_switch.start()
         self._app = app

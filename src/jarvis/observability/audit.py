@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import threading
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -30,6 +32,11 @@ class AuditWriter:
         self._redactor = redactor or Redactor()
         self._seq = 0
         self._lock = threading.Lock()
+        self._listeners: list[Callable[[AuditEvent], None]] = []
+
+    def add_listener(self, cb: Callable[[AuditEvent], None]) -> None:
+        with self._lock:
+            self._listeners.append(cb)
 
     def _scrub_data(self, data: dict[str, Any]) -> dict[str, Any]:
         out: dict[str, Any] = {}
@@ -68,4 +75,8 @@ class AuditWriter:
             with self._path.open("a", encoding="utf-8") as f:
                 f.write(line)
                 f.flush()
-            return event
+            listeners = list(self._listeners)
+        for cb in listeners:
+            with contextlib.suppress(Exception):
+                cb(event)
+        return event
