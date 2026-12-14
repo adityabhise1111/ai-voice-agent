@@ -159,6 +159,9 @@ _HTML_PAGE = """<!doctype html>
     const stopBtn = document.getElementById("stopBtn");
     const ttsToggle = document.getElementById("ttsToggle");
 
+    const tabId = (window.crypto && crypto.randomUUID)
+      ? window.crypto.randomUUID()
+      : (String(Date.now()) + "-" + Math.random().toString(36).slice(2));
     let lastMsgId = 0;
     let awaitingApproval = false;
     let localVoiceReady = false;
@@ -214,7 +217,9 @@ _HTML_PAGE = """<!doctype html>
 
     async function pollState() {
       try {
-        const res = await fetch("/api/state?since=" + lastMsgId);
+        const res = await fetch(
+          "/api/state?session=" + encodeURIComponent(tabId) + "&since=" + lastMsgId
+        );
         const data = await res.json();
         statusEl.textContent = data.status;
         awaitingApproval = data.awaiting_approval;
@@ -246,7 +251,7 @@ _HTML_PAGE = """<!doctype html>
       await fetch("/api/chat", {
         method: "POST",
         headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({text: clean})
+        body: JSON.stringify({session: tabId, text: clean})
       });
     }
 
@@ -254,7 +259,7 @@ _HTML_PAGE = """<!doctype html>
       await fetch("/api/approve", {
         method: "POST",
         headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({text: decision})
+        body: JSON.stringify({session: tabId, text: decision})
       });
     }
 
@@ -264,7 +269,11 @@ _HTML_PAGE = """<!doctype html>
     });
     stopBtn.onclick = async () => {
       if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-      await fetch("/api/stop", {method: "POST"});
+      await fetch("/api/stop", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({session: tabId})
+      });
     };
 
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -295,7 +304,11 @@ _HTML_PAGE = """<!doctype html>
         speakBtn.classList.add("listening");
         speakBtn.textContent = "Listening...";
         try {
-          await fetch("/api/voice", {method: "POST"});
+          await fetch("/api/voice", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({session: tabId})
+          });
         } finally {
           speakBtn.classList.remove("listening");
           speakBtn.textContent = "Speak";
@@ -347,8 +360,8 @@ class JarvisWebServer:
         self.host = host
         self.port = port
         self._lock = threading.Lock()
-        self._messages: list[dict[str, Any]] = []
-        self._next_id = 1
+        self._sessions: dict[str, dict[str, Any]] = {}
+        self._active_session = "default"
         self._status = "Starting..."
         self._awaiting_approval = False
         self._reply_future: asyncio.Future[OwnerReply] | None = None
@@ -365,22 +378,32 @@ class JarvisWebServer:
         self._used_whatsapp = False
         self._used_browser = False
 
+    def _get_or_create_session(self, session_id: str) -> dict[str, Any]:
+        sid = session_id or "default"
+        sess = self._sessions.get(sid)
+        if sess is None:
+            sess = {"messages": [], "next_id": 1, "last_summary": None}
+            self._sessions[sid] = sess
+        return sess
+
     def add_message(
         self,
         speaker: str,
         text: str,
         *,
+        session_id: str | None = None,
         links: list[dict[str, str]] | None = None,
         elapsed_s: float | None = None,
     ) -> None:
         with self._lock:
-            msg: dict[str, Any] = {"id": self._next_id, "speaker": speaker, "text": text}
+            sess = self._get_or_create_session(session_id or self._active_session)
+            msg: dict[str, Any] = {"id": sess["next_id"], "speaker": speaker, "text": text}
             if links:
                 msg["links"] = links
             if elapsed_s is not None:
                 msg["elapsed_s"] = elapsed_s
-            self._messages.append(msg)
-            self._next_id += 1
+            sess["messages"].append(msg)
+            sess["next_id"] += 1
 
     def set_status(self, status: str) -> None:
         with self._lock:
@@ -390,14 +413,16 @@ class JarvisWebServer:
         with self._lock:
             self._thinking_line = line
 
-    def get_state(self, since: int) -> dict[str, Any]:
+    def get_state(self, since: int, session_id: str = "default") -> dict[str, Any]:
         with self._lock:
-            msgs = [m for m in self._messages if m["id"] > since]
+            sess = self._get_or_create_session(session_id)
+            msgs = [m for m in sess["messages"] if m["id"] > since]
+            is_active = (session_id == self._active_session) or (not self._busy)
             return {
-                "status": self._status,
-                "awaiting_approval": self._awaiting_approval,
+                "status": self._status if is_active else "Busy...",
+                "awaiting_approval": self._awaiting_approval if session_id == self._active_session else False,
                 "local_voice": self._local_voice_ready,
-                "thinking_line": self._thinking_line,
+                "thinking_line": self._thinking_line if session_id == self._active_session else "",
                 "messages": msgs,
             }
 
@@ -416,14 +441,22 @@ class JarvisWebServer:
             with self._lock:
                 self._awaiting_approval = False
 
-    def submit_voice(self) -> None:
+    def submit_voice(self, session_id: str = "default") -> None:
         if not self._local_voice_ready or self._recorder is None or self._stt is None:
-            self.add_message("System", "Local voice STT is still loading or unavailable.")
+            self.add_message(
+                "System",
+                "Local voice STT is still loading or unavailable.",
+                session_id=session_id,
+            )
             return
         if self._busy and not self._awaiting_approval:
-            self.add_message("System", "Jarvis is still working on the previous request...")
+            self.add_message(
+                "System",
+                "Jarvis is still working on the previous request...",
+                session_id=session_id,
+            )
             return
-        asyncio.run_coroutine_threadsafe(self._run_voice(), self._loop)
+        asyncio.run_coroutine_threadsafe(self._run_voice(session_id), self._loop)
 
     def _on_audit_event(self, event: AuditEvent) -> None:
         kind = event.kind
@@ -493,11 +526,12 @@ class JarvisWebServer:
                 pass
         return links
 
-    async def _run_voice(self) -> None:
+    async def _run_voice(self, session_id: str = "default") -> None:
         assert self._app is not None and self._recorder is not None and self._stt is not None
         tok = RuntimeCancellationToken()
         if not self._awaiting_approval:
             self._busy = True
+            self._active_session = session_id
             self._active_token = tok
             self._used_whatsapp = False
             self._used_browser = False
@@ -526,9 +560,11 @@ class JarvisWebServer:
                 self.add_message("You", text)
                 self._reply_future.set_result(OwnerReply(text=text, via="voice", transcript=stt_res))
                 return
-            self.add_message("You", f"(voice) {text}")
+            self.add_message("You", f"(voice) {text}", session_id=session_id)
             self.set_status("Thinking...")
             t_req = time.perf_counter()
+            sess = self._get_or_create_session(session_id)
+            self._app.orchestrator.last_task_summary = sess["last_summary"]
             req = UserRequest(
                 task_id=new_id(),
                 text=text,
@@ -536,12 +572,18 @@ class JarvisWebServer:
                 received_at=datetime.now(UTC),
             )
             reply = await self._app.handle_request(req, tok)
+            sess["last_summary"] = self._app.orchestrator.last_task_summary
             elapsed_s = round(time.perf_counter() - t_req, 1)
             links = await self._collect_links(text, reply)
-            self.add_message("Jarvis", reply, links=links, elapsed_s=elapsed_s)
+            self.add_message("Jarvis", reply, session_id=session_id, links=links, elapsed_s=elapsed_s)
         except JarvisError as exc:
             if exc.code != ErrorCode.CANCELLED:
-                self.add_message("System", str(exc), elapsed_s=round(time.perf_counter() - t0, 1))
+                self.add_message(
+                    "System",
+                    str(exc),
+                    session_id=session_id,
+                    elapsed_s=round(time.perf_counter() - t0, 1),
+                )
         finally:
             if not self._awaiting_approval:
                 self._active_token = None
@@ -549,16 +591,20 @@ class JarvisWebServer:
                 self.set_thinking("")
                 self.set_status("Ready")
 
-    def submit_chat(self, text: str) -> None:
+    def submit_chat(self, text: str, session_id: str = "default") -> None:
         if self._busy or self._app is None:
-            self.add_message("System", "Jarvis is still working on the previous request...")
+            self.add_message(
+                "System",
+                "Jarvis is still working on the previous request...",
+                session_id=session_id,
+            )
             return
-        self.add_message("You", text)
-        asyncio.run_coroutine_threadsafe(self._run_chat(text), self._loop)
+        self.add_message("You", text, session_id=session_id)
+        asyncio.run_coroutine_threadsafe(self._run_chat(text, session_id), self._loop)
 
-    def submit_approval(self, text: str) -> None:
+    def submit_approval(self, text: str, session_id: str = "default") -> None:
         if self._reply_future is not None and not self._reply_future.done():
-            self.add_message("You", text)
+            self.add_message("You", text, session_id=session_id)
             reply = OwnerReply(text=text, via="console", transcript=None)
             self._loop.call_soon_threadsafe(self._reply_future.set_result, reply)
 
@@ -572,9 +618,10 @@ class JarvisWebServer:
             )
         self.set_status("Stopped")
 
-    async def _run_chat(self, text: str) -> None:
+    async def _run_chat(self, text: str, session_id: str = "default") -> None:
         assert self._app is not None
         self._busy = True
+        self._active_session = session_id
         self._used_whatsapp = False
         self._used_browser = False
         tok = RuntimeCancellationToken()
@@ -583,6 +630,8 @@ class JarvisWebServer:
         self.set_thinking("Thinking...")
         t0 = time.perf_counter()
         try:
+            sess = self._get_or_create_session(session_id)
+            self._app.orchestrator.last_task_summary = sess["last_summary"]
             req = UserRequest(
                 task_id=new_id(),
                 text=text,
@@ -590,9 +639,10 @@ class JarvisWebServer:
                 received_at=datetime.now(UTC),
             )
             reply = await self._app.handle_request(req, tok)
+            sess["last_summary"] = self._app.orchestrator.last_task_summary
             elapsed_s = round(time.perf_counter() - t0, 1)
             links = await self._collect_links(text, reply)
-            self.add_message("Jarvis", reply, links=links, elapsed_s=elapsed_s)
+            self.add_message("Jarvis", reply, session_id=session_id, links=links, elapsed_s=elapsed_s)
         finally:
             self._active_token = None
             self._busy = False
@@ -614,7 +664,6 @@ class JarvisWebServer:
             await app.kill_switch.start()
             self._app = app
             self.set_status(f"Ready ({cfg.llm.model.split('/')[-1]})")
-            self.add_message("System", "Web UI ready. Loading local offline voice...")
         except Exception as exc:
             self.set_status("Startup Error")
             self.add_message("System", f"Startup error: {exc}")
@@ -635,9 +684,7 @@ class JarvisWebServer:
             self._earcon = WinsoundEarcon()
             self._local_voice_ready = True
             self.set_status("Ready (Voice + Text)")
-            self.add_message("System", "Local voice input ready! Click Speak to talk.")
-        except Exception as exc:
-            self.add_message("System", f"Local mic unavailable ({exc}); using browser voice/text.")
+        except Exception:
             self.set_status("Ready")
 
     def _start_loop(self) -> None:
@@ -681,29 +728,31 @@ class JarvisWebServer:
                     self.wfile.write(body)
                     return
                 if self.path.startswith("/api/state"):
-                    since = 0
-                    if "since=" in self.path:
-                        try:
-                            since = int(self.path.split("since=", 1)[1].split("&", 1)[0])
-                        except ValueError:
-                            since = 0
-                    self._send_json(HTTPStatus.OK, server_ref.get_state(since))
+                    from urllib.parse import parse_qs, urlparse
+
+                    qs = parse_qs(urlparse(self.path).query)
+                    sid = (qs.get("session") or ["default"])[0]
+                    try:
+                        since = int((qs.get("since") or ["0"])[0])
+                    except ValueError:
+                        since = 0
+                    self._send_json(HTTPStatus.OK, server_ref.get_state(since, session_id=sid))
                     return
                 self._send_json(HTTPStatus.NOT_FOUND, {"error": "not found"})
 
             def do_POST(self) -> None:  # noqa: N802
+                data = self._read_json()
+                sid = str(data.get("session") or "default")
                 if self.path == "/api/chat":
-                    data = self._read_json()
                     text = str(data.get("text") or "").strip()
                     if text:
-                        server_ref.submit_chat(text)
+                        server_ref.submit_chat(text, session_id=sid)
                     self._send_json(HTTPStatus.OK, {"ok": True})
                     return
                 if self.path == "/api/approve":
-                    data = self._read_json()
                     text = str(data.get("text") or "").strip()
                     if text:
-                        server_ref.submit_approval(text)
+                        server_ref.submit_approval(text, session_id=sid)
                     self._send_json(HTTPStatus.OK, {"ok": True})
                     return
                 if self.path == "/api/stop":
@@ -711,7 +760,7 @@ class JarvisWebServer:
                     self._send_json(HTTPStatus.OK, {"ok": True})
                     return
                 if self.path == "/api/voice":
-                    server_ref.submit_voice()
+                    server_ref.submit_voice(session_id=sid)
                     self._send_json(HTTPStatus.OK, {"ok": True})
                     return
                 self._send_json(HTTPStatus.NOT_FOUND, {"error": "not found"})
