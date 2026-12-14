@@ -4,8 +4,6 @@ import asyncio
 import time
 from typing import Any
 
-import numpy as np
-
 from jarvis.contracts import SpeechToText, SttHints, Transcript, Utterance
 
 LOW_CONFIDENCE_LOGPROB = -1.5
@@ -50,6 +48,8 @@ class FasterWhisperSTT(SpeechToText):
                 latency_s=0.0,
                 provider="faster_whisper",
             )
+
+        import numpy as np
 
         audio = np.frombuffer(utt.pcm, dtype=np.int16).astype(np.float32) / 32768.0
         prompt = "Contacts: " + ", ".join(hints.names[:50]) + "." if hints.names else None
