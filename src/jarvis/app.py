@@ -172,6 +172,7 @@ class JarvisApp:
 
     async def handle_request(self, req: UserRequest, token: CancellationToken) -> str:
         self._active_token = token
+        self.browser_adapter.set_token(token)
         self.kill_switch.bind_task(token)
         try:
             now = datetime.now(UTC)
@@ -187,6 +188,7 @@ class JarvisApp:
             return res.spoken_summary
         finally:
             self.kill_switch.unbind_task()
+            self.browser_adapter.set_token(None)
             self._active_token = None
 
     async def handle_text(self, text: str) -> str:

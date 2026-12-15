@@ -43,6 +43,8 @@ class WhatsAppSkill:
         browser = ctx.adapters.browser
         if browser is None:
             raise JarvisError(ErrorCode.ADAPTER_UNAVAILABLE, "BrowserAdapter not configured")
+        if hasattr(browser, "set_token"):
+            browser.set_token(ctx.cancel)
         if not await browser.is_connected():
             if self._launcher is not None:
                 target = await self._launcher.ensure_running(

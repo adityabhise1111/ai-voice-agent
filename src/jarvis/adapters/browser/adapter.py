@@ -52,6 +52,9 @@ class AgentBrowserCliAdapter(BrowserAdapter):
         if not self._connected:
             raise JarvisError(ErrorCode.BROWSER_NOT_CONNECTED, "BrowserAdapter is not connected")
 
+    def set_token(self, token: CancellationToken | None) -> None:
+        self._token = token
+
     async def connect(self, target: BrowserTarget, *, token: CancellationToken) -> None:
         self._token = token
         payload, _ = await self._runner.exec_json(["connect", str(target.cdp_port)], token=token)
