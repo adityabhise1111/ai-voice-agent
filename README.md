@@ -2,6 +2,12 @@
 
 Local-first, approval-gated desktop voice agent for Windows.
 
+[GitHub repository](https://github.com/adityabhise1111/ai-voice-agent)
+
+## Demo
+
+[![Jarvis Demo](https://img.youtube.com/vi/lMv1CQHkT4U/maxresdefault.jpg)](https://www.youtube.com/watch?v=lMv1CQHkT4U)
+
 ## Quick Start
 
 1. Install Python dependencies:
