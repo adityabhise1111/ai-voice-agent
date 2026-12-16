@@ -131,14 +131,23 @@ class WhatsAppSkill:
             raw_cands: list[ContactCandidate] = []
             idx = 1
             seen_displays: set[str] = set()
-            refs_list = list(res_snap.refs.values())
+            refs_list = sorted(
+                res_snap.refs.values(),
+                key=lambda ref_info: (
+                    res_snap.text.find(f"ref={ref_info.ref}]")
+                    if f"ref={ref_info.ref}]" in res_snap.text
+                    else len(res_snap.text)
+                ),
+            )
+            current_section = ""
             import re as _re
 
             for ref_info in refs_list:
                 if ref_info.role == "heading":
-                    h_low = (ref_info.name or "").strip().lower()
-                    if h_low in {"messages", "groups in common"}:
-                        break
+                    current_section = normalize_name(ref_info.name or "")
+                    continue
+                if current_section in {"messages", "groups in common"}:
+                    continue
                 if ref_info.role in {"gridcell", "button", "listitem", "row", "option"} and ref_info.name:
                     name_val = ref_info.name.strip()
                     if name_val in {

@@ -14,6 +14,7 @@ from tests.fakes import (
 from jarvis.config import JarvisConfig
 from jarvis.contracts import (
     Adapters,
+    BrowserTarget,
     ErrorCode,
     ExecutionContext,
     JarvisError,
@@ -105,3 +106,66 @@ async def test_commit_pre_send_checks_header_mismatch_and_leftover_draft() -> No
         await skill.commit(pending_action_id="pa_2", ctx=_ectx(browser_draft, pending))
     assert exc_info2.value.code == ErrorCode.CONTENT_MISMATCH
     assert exc_info2.value.details.get("commit_possible") is False
+
+
+@pytest.mark.unit
+async def test_prepare_finds_contact_after_messages_search_section() -> None:
+    browser = FakeBrowserAdapter(
+        states={
+            "idle": FakeBrowserState(
+                url="https://web.whatsapp.com/",
+                snapshot_text='- textbox "Search" [ref=e1]',
+                refs={"e1": RefInfo(ref="e1", role="textbox", name="Search")},
+                on={("fill", "Search"): "results"},
+            ),
+            "results": FakeBrowserState(
+                url="https://web.whatsapp.com/",
+                snapshot_text=(
+                    '- textbox "Search" [ref=e1]\n'
+                    '- heading "Messages" [ref=e2]\n'
+                    '- gridcell "Sumitra 1:19 PM https://example.com" [ref=e10]\n'
+                    '- heading "Contacts" [ref=e3]\n'
+                    '- button "Sumitra" [ref=e4]'
+                ),
+                refs={
+                    "e10": RefInfo(
+                        ref="e10",
+                        role="gridcell",
+                        name="Sumitra 1:19 PM https://example.com",
+                    ),
+                    "e2": RefInfo(ref="e2", role="heading", name="Messages"),
+                    "e3": RefInfo(ref="e3", role="heading", name="Contacts"),
+                    "e4": RefInfo(ref="e4", role="button", name="Sumitra"),
+                    "e1": RefInfo(ref="e1", role="textbox", name="Search"),
+                },
+                on={("click", "Sumitra"): "chat_open"},
+            ),
+            "chat_open": FakeBrowserState(
+                url="https://web.whatsapp.com/",
+                snapshot_text=(
+                    '- button "Contact info Sumitra" [ref=e6]\n'
+                    '- textbox "Type a message" [ref=e7]'
+                ),
+                refs={
+                    "e6": RefInfo(ref="e6", role="button", name="Contact info Sumitra"),
+                    "e7": RefInfo(ref="e7", role="textbox", name="Type a message", value=""),
+                },
+            ),
+        },
+        initial_state="idle",
+    )
+    pending = RuntimePendingActionStore()
+    await browser.connect(
+        target=BrowserTarget(cdp_port=9333),
+        token=InMemoryCancellationToken(),
+    )
+
+    result = await WhatsAppSkill().prepare(
+        contact_query="Sumitra",
+        message="Hi",
+        ctx=_ectx(browser, pending),
+    )
+
+    assert result.data["status"] == "PREPARED"
+    assert result.data["recipient_display"] == "Sumitra"
+    assert ("click", {"role": "button", "name": "Sumitra"}) in browser.actions
